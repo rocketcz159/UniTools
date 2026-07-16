@@ -1,0 +1,87 @@
+import {
+  Combine,
+  Scissors,
+  Table,
+  FileJson,
+  FileCode,
+  FileText,
+} from "lucide-react";
+import type { Plugin, ToolDescriptor } from "@/types";
+
+const tools: ToolDescriptor[] = [
+  {
+    id: "doc.word-merge",
+    title: "Word merge",
+    description: "Combine multiple Word documents.",
+    category: "documents",
+    icon: Combine,
+    route: "/documents/word-merge",
+    accepts: ["document"],
+    status: "planned",
+  },
+  {
+    id: "doc.word-split",
+    title: "Word split",
+    description: "Split a Word document into sections.",
+    category: "documents",
+    icon: Scissors,
+    route: "/documents/word-split",
+    accepts: ["document"],
+    status: "planned",
+  },
+  {
+    id: "doc.excel-merge",
+    title: "Excel merge",
+    description: "Merge sheets or workbooks.",
+    category: "documents",
+    icon: Table,
+    route: "/documents/excel-merge",
+    accepts: ["spreadsheet"],
+    status: "planned",
+  },
+  {
+    id: "doc.csv",
+    title: "CSV ⇄ JSON",
+    description: "Convert between CSV, JSON, XML.",
+    category: "documents",
+    icon: FileJson,
+    route: "/documents/csv",
+    accepts: ["spreadsheet", "text"],
+    keywords: ["json", "xml", "csv"],
+    status: "planned",
+  },
+  {
+    id: "doc.markdown",
+    title: "Markdown ⇄ HTML",
+    description: "Convert Markdown to HTML and back.",
+    category: "documents",
+    icon: FileCode,
+    route: "/documents/markdown",
+    accepts: ["text"],
+    status: "planned",
+  },
+  {
+    id: "doc.txt",
+    title: "Text tools",
+    description: "Encoding, line endings and cleanup.",
+    category: "documents",
+    icon: FileText,
+    route: "/documents/txt",
+    accepts: ["text"],
+    status: "planned",
+  },
+];
+
+export const documentPlugin: Plugin = {
+  manifest: {
+    id: "document-plugin",
+    name: "Document Tools",
+    version: "0.1.0",
+    description: "Work with Word, Excel, CSV, JSON, XML and Markdown.",
+    category: "documents",
+  },
+  setup: ({ registerTool, logger }) => {
+    tools.forEach(registerTool);
+    logger.info(`registered ${tools.length} tools`);
+  },
+};

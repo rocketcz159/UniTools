@@ -1,0 +1,27 @@
+---
+alwaysApply: true
+---
+
+# Tauri Rules
+
+Backend:
+
+Rust only for:
+
+Filesystem
+
+Dialogs
+
+Native APIs
+
+PDF manipulation
+
+Never perform filesystem work in React.
+
+Always expose commands using:
+
+#[tauri::command]
+
+Frontend communicates only through invoke().
+
+Every command must return proper Result<T,String>.

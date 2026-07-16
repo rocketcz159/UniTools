@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * UniTools design tokens.
+ * Fluent / Windows 11 inspired palette with rounded geometry.
+ * All colors are expressed as HSL channels so Tailwind can apply opacity.
+ */
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 222 20% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 20% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 20% 12%;
+
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 222 20% 20%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+
+    --accent: 221 83% 96%;
+    --accent-foreground: 221 83% 40%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 88%;
+    --ring: 221 83% 53%;
+
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 222 15% 30%;
+    --sidebar-accent: 221 83% 96%;
+    --sidebar-border: 220 13% 91%;
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 224 24% 8%;
+    --foreground: 210 20% 96%;
+
+    --card: 224 20% 11%;
+    --card-foreground: 210 20% 96%;
+
+    --popover: 224 22% 10%;
+    --popover-foreground: 210 20% 96%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 224 24% 8%;
+
+    --secondary: 223 16% 17%;
+    --secondary-foreground: 210 20% 92%;
+
+    --muted: 223 16% 16%;
+    --muted-foreground: 217 12% 62%;
+
+    --accent: 217 40% 20%;
+    --accent-foreground: 210 40% 92%;
+
+    --destructive: 0 63% 47%;
+    --destructive-foreground: 210 20% 98%;
+
+    --border: 223 14% 20%;
+    --input: 223 14% 22%;
+    --ring: 217 91% 60%;
+
+    --sidebar: 224 22% 10%;
+    --sidebar-foreground: 214 15% 72%;
+    --sidebar-accent: 217 40% 20%;
+    --sidebar-border: 223 14% 18%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow: hidden;
+    /* Disable the native text selection cursor on chrome / shell surfaces. */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Re-enable selection where content is meant to be copyable. */
+  input,
+  textarea,
+  [data-selectable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-border;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/40;
+  }
+}
+
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+@layer utilities {
+  /* Frosted / acrylic surface reminiscent of Windows 11 Mica. */
+  .surface-acrylic {
+    background-color: hsl(var(--card) / 0.7);
+    backdrop-filter: saturate(160%) blur(20px);
+  }
+
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+}

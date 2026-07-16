@@ -1,0 +1,60 @@
+---
+description: 
+alwaysApply: true
+---
+
+# UniTools Architecture
+
+Project: UniTools
+
+Tech stack:
+- React 19
+- TypeScript
+- Vite
+- Tauri 2
+- TailwindCSS
+- shadcn/ui
+
+Architecture:
+
+src/
+    app/
+    components/
+    features/
+        merge/
+        split/
+        compress/
+        convert/
+        translate/
+        organize/
+        watermark/
+        protect/
+    hooks/
+    services/
+    utils/
+    lib/
+    types/
+
+Rules:
+
+Every feature lives inside features/.
+
+Business logic NEVER belongs inside UI components.
+
+Create reusable hooks whenever logic becomes shared.
+
+Avoid duplicated code.
+
+Favor composition over inheritance.
+
+Always separate:
+
+UI
+
+Business Logic
+
+File Operations
+
+API
+
+Utilities

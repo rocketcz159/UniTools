@@ -1,0 +1,19 @@
+---
+alwaysApply: true
+---
+
+# Development Workflow
+
+Always think before coding.
+
+Before changing architecture:
+
+Explain why.
+
+Before creating new dependency:
+
+Check whether existing dependency already solves it.
+
+Always preserve project consistency.
+
+Avoid overengineering.

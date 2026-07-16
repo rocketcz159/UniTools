@@ -1,0 +1,31 @@
+---
+alwaysApply: true
+---
+
+# React Rules
+
+Always use:
+
+Functional Components
+
+Hooks
+
+TypeScript
+
+Never use class components.
+
+Prefer:
+
+useMemo
+
+useCallback
+
+custom hooks
+
+Avoid prop drilling.
+
+Use Context only for global state.
+
+Components should stay under 250 lines.
+
+Split large components.

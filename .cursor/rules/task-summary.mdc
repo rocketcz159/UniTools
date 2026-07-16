@@ -1,0 +1,27 @@
+---
+description: Always summarize completed work and keep PROJECT_CONTEXT.md current
+alwaysApply: true
+---
+
+# End-of-task summary & context upkeep
+
+When you finish a prompt task (the user's request is fully handled), always:
+
+1. **Write a concise summary** at the end of your final message covering:
+   - What was done (key changes / files).
+   - Verification performed (typecheck/build/lint/tests/manual) and its result.
+   - Anything left open, blockers, or suggested next steps.
+
+2. **Update `PROJECT_CONTEXT.md`** at the repo root so a fresh chat can resume:
+   - Bump the `_Last updated_` line.
+   - Reflect the new current status, decisions, environment/tooling changes,
+     and adjust the roadmap "next up".
+   - Keep it factual and skimmable. Create the file if missing.
+
+## Scope & judgement
+
+- Do this for real work (code, config, docs). Skip for pure questions or
+  trivial one-liners where a summary adds no value.
+- Keep summaries short and high-signal — no restating the whole diff.
+- If nothing meaningful changed in the project state, you may leave
+  `PROJECT_CONTEXT.md` untouched and just summarize in the message.

@@ -1,0 +1,35 @@
+//! UniTools native backend.
+//!
+//! Heavy, security-sensitive or performance-critical work (PDF processing,
+//! image transcoding, archive (de)compression, OCR, HTTP calls to translation
+//! providers) is implemented here as Tauri commands and invoked from the
+//! TypeScript services layer. Keeping this logic in Rust keeps the UI thread
+//! responsive and the binaries small.
+
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct AppInfo {
+    name: String,
+    version: String,
+}
+
+/// Example command demonstrating the frontend <-> backend bridge.
+#[tauri::command]
+fn app_info() -> AppInfo {
+    AppInfo {
+        name: "UniTools".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_os::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .invoke_handler(tauri::generate_handler![app_info])
+        .run(tauri::generate_context!())
+        .expect("error while running the UniTools application");
+}

@@ -1,0 +1,29 @@
+---
+alwaysApply: true
+---
+
+# Git Workflow
+
+After every completed feature:
+
+Run lint
+
+Run build
+
+Commit
+
+Commit message format:
+
+feat:
+
+fix:
+
+refactor:
+
+style:
+
+docs:
+
+Never commit broken code.
+
+Never remove working functionality.

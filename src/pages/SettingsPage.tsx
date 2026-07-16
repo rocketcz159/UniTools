@@ -1,0 +1,167 @@
+import { PageHeader } from "@/components/common/PageHeader";
+import { Card, CardContent } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import {
+  useSettingsStore,
+  type ThemeMode,
+  type UILanguage,
+} from "@/store/settings-store";
+import { translationRegistry } from "@/providers/translation";
+
+function Row({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div>
+        <p className="text-sm font-medium">{title}</p>
+        {description && (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        )}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
+const selectClass =
+  "h-9 rounded-lg border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+export default function SettingsPage() {
+  const s = useSettingsStore();
+  const providers = translationRegistry.list();
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title="Settings" description="Configure UniTools to your liking." />
+
+      <Card>
+        <CardContent className="divide-y p-4">
+          <p className="pb-2 text-sm font-semibold">Appearance</p>
+          <Row title="Theme" description="Light, dark or follow the system.">
+            <select
+              className={selectClass}
+              value={s.theme}
+              onChange={(e) => s.setTheme(e.target.value as ThemeMode)}
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">System</option>
+            </select>
+          </Row>
+          <Row title="Language" description="Interface language.">
+            <select
+              className={selectClass}
+              value={s.language}
+              onChange={(e) => s.setLanguage(e.target.value as UILanguage)}
+            >
+              <option value="system">System</option>
+              <option value="cs">Čeština</option>
+              <option value="en">English</option>
+            </select>
+          </Row>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="divide-y p-4">
+          <p className="pb-2 text-sm font-semibold">Files & performance</p>
+          <Row
+            title="Default output folder"
+            description="Where produced files are saved. Empty = ask each time."
+          >
+            <Input
+              className="w-56"
+              placeholder="C:\Users\…\UniTools"
+              value={s.defaultOutputDir}
+              onChange={(e) => s.setDefaultOutputDir(e.target.value)}
+            />
+          </Row>
+          <Row
+            title="Concurrent jobs"
+            description="How many operations run at once."
+          >
+            <Input
+              type="number"
+              min={1}
+              max={8}
+              className="w-20"
+              value={s.maxConcurrentJobs}
+              onChange={(e) =>
+                s.setMaxConcurrentJobs(Number(e.target.value) || 1)
+              }
+            />
+          </Row>
+          <Row
+            title="Hardware acceleration"
+            description="Use the GPU for image and PDF rendering."
+          >
+            <Switch
+              checked={s.hardwareAcceleration}
+              onCheckedChange={s.setHardwareAcceleration}
+            />
+          </Row>
+          <Row title="Automatic updates" description="Keep UniTools up to date.">
+            <Switch checked={s.autoUpdate} onCheckedChange={s.setAutoUpdate} />
+          </Row>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="divide-y p-4">
+          <p className="pb-2 text-sm font-semibold">AI & translation</p>
+          <Row
+            title="Translation provider"
+            description="Swap backends without changing any tool."
+          >
+            <select
+              className={selectClass}
+              value={s.translationProviderId}
+              onChange={(e) => s.setTranslationProvider(e.target.value)}
+            >
+              {providers.map((p) => (
+                <option key={p.info.id} value={p.info.id}>
+                  {p.info.name}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row
+            title="AI provider"
+            description="Used for summaries, OCR and chat-over-document (coming soon)."
+          >
+            <Badge variant="secondary">Not configured</Badge>
+          </Row>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="p-4">
+          <p className="pb-2 text-sm font-semibold">Keyboard shortcuts</p>
+          <Separator className="mb-2" />
+          <div className="space-y-2">
+            {Object.entries(s.shortcuts).map(([id, keys]) => (
+              <div key={id} className="flex items-center justify-between">
+                <span className="text-sm capitalize text-muted-foreground">
+                  {id.replace(/-/g, " ")}
+                </span>
+                <kbd className="rounded border bg-muted px-2 py-0.5 text-xs">
+                  {keys}
+                </kbd>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

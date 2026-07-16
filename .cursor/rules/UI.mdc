@@ -1,0 +1,33 @@
+---
+alwaysApply: true
+---
+
+# UI Rules
+
+Use:
+
+shadcn/ui
+
+TailwindCSS
+
+Lucide Icons
+
+Animations:
+
+Subtle
+
+Fast
+
+Professional
+
+Spacing:
+
+consistent
+
+No inline styles.
+
+Dark mode supported.
+
+Desktop first.
+
+Responsive.

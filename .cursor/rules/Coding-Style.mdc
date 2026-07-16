@@ -1,0 +1,23 @@
+---
+alwaysApply: true
+---
+
+# Coding Style
+
+Meaningful variable names.
+
+No one-letter variables.
+
+Functions under 50 lines.
+
+Single Responsibility Principle.
+
+Comments only when necessary.
+
+Never leave TODO without explanation.
+
+Prefer async/await.
+
+Strict TypeScript.
+
+No any unless absolutely necessary.
