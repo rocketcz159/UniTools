@@ -121,4 +121,29 @@ _Phase 1 has NOT been started (per user instruction)._
 - Every tool operation goes through `runJob()` for uniform progress/cancel/
   history/notifications.
 - Type-only imports use `import type` (`verbatimModuleSyntax` is on).
-- No git history before this: repo initialized at end of Phase 0.
+- Git repo initialized at end of Phase 0 (branch `master`, first commit
+  `chore: Phase 0 foundation`).
+
+## 10. Pre-existing project rules (READ THESE) + open discrepancies
+
+The workspace already contained `.cursor/rules/*.mdc` (Master-Rule, Workflow,
+Architecture, Coding-Style, Git, React, UI, Tauri) authored by the user. They
+are `alwaysApply: true`. Key mandates: explain architecture before major
+changes; ask when uncertain; no business logic in UI; filesystem/PDF work only
+in Rust via `#[tauri::command]` returning `Result<T,String>`, frontend uses
+`invoke()`; functional components <250 lines; functions <50 lines; strict TS,
+avoid `any`; commit after each feature (feat/fix/refactor/style/docs), never
+commit broken code.
+
+**Two divergences to resolve with the user (do NOT silently change):**
+
+1. **React version** — `Architecture.mdc` specifies **React 19**; the scaffold
+   currently uses **React 18.3.1** (chosen for ecosystem safety while building
+   blind). Migration to 19 is straightforward if desired.
+2. **Feature folder granularity** — `Architecture.mdc` lists features per
+   *operation* (`features/{merge,split,compress,convert,translate,organize,
+   watermark,protect}`); the scaffold uses features per *category*
+   (`features/{pdf,images,documents,translation,compression,conversion}`) which
+   scales better across ~35 tools. Both are feature-based; confirm preference.
+
+Also: `src-tauri/icons/` only has two Android XML stubs (no desktop PNG/ICO yet).
