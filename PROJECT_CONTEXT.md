@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-16 — Rust/Tauri toolchain installed & verified; Phase 1 PDF engine COMPLETE: Merge, Split, Rotate, Organize, Compress all real (native Rust + invoke), unit-tested (15 Rust tests) and committed._
+_Last updated: 2026-07-16 — Phase 2 IMAGE engine COMPLETE: Convert, Resize, Rotate/Flip, Crop, Compress, Image→PDF all real (native Rust `image` crate + lopdf, via `invoke()`), plus a shared job-control refactor. 22 Rust tests pass; typecheck/lint/build clean. Compression (archives) engine still pending._
 
 ---
 
@@ -132,7 +132,26 @@ drop-suggestions update automatically — no shell changes.
     Frontend: `src/features/pdf/pages/*` + `src/services/pdf/pdf-service.ts`.
     All PDF tool descriptors are `status: "available"` (extract/watermark/
     protect/unlock/ocr still `planned`).
-- Phase 2 — Images & Compression engines.
+- **Phase 2 — Images engine ✅ COMPLETE** (native Rust `image` 0.25 + lopdf).
+  - **Convert ✅** `image_convert` — batch to PNG/JPEG/WebP(lossless)/BMP/TIFF/GIF;
+    JPEG honours a quality slider.
+  - **Resize ✅** `image_resize` — by width/height (optional keep-aspect) or by
+    percentage; Lanczos3 filter.
+  - **Rotate/Flip ✅** `image_transform` — 90° increments (negatives normalised)
+    plus horizontal/vertical mirroring, batch.
+  - **Crop ✅** `image_crop` — single image to a pixel rectangle; dimensions
+    seeded via `image_dimensions` (no asset-protocol/webview FS).
+  - **Compress ✅** `image_compress` — re-encode at a target quality, keeping the
+    source format; returns per-file byte sizes / aggregate savings.
+  - **Image→PDF ✅** `image_to_pdf` — one page per image (sized to the image),
+    embedded as JPEG XObjects (DCTDecode) via lopdf; drag-to-order UI.
+  - `image.from-pdf` (PDF→image) still `planned` — needs a PDF rasteriser.
+  - Rust: `src-tauri/src/imaging/{transform,to_pdf,commands,mod}.rs`
+    (7 image unit tests). Shared job-control extracted to `src-tauri/src/jobs.rs`
+    (cancel registry + `emit_progress(channel,…)`); PDF + image engines both
+    delegate to it. Frontend: `src/features/images/{pages,components,lib}/*` +
+    `src/services/image/image-service.ts` (`image:progress` / `image_cancel`).
+- Phase 2b — Compression (archives) engine: ZIP/7Z/TAR/GZIP create + extract.
 - Phase 3 — Conversion & Documents.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
@@ -147,6 +166,19 @@ drop-suggestions update automatically — no shell changes.
   command, bridges `pdf:progress` → `onProgress`, and forwards `AbortSignal` →
   `pdf_cancel`. Screens wrap it in `runJob` for uniform queue/history/notifs.
 - JS passes `jobId` (camelCase) → Rust `job_id` (Tauri arg conversion).
+
+### Image engine conventions (Phase 2)
+- Mirrors the PDF engine: pure algorithms in `imaging/transform.rs` +
+  `imaging/to_pdf.rs` (Tauri-free, `on_progress`/`should_cancel` closures) with
+  `#[tauri::command]` wrappers in `imaging/commands.rs` on `spawn_blocking`.
+- Progress channel is `image:progress`; cancellation via `image_cancel`. Both
+  the PDF and image engines share the cancel registry / progress emitter in
+  `src-tauri/src/jobs.rs` (`emit_progress` takes the channel name).
+- Batch ops (convert/resize/rotate/compress) take `inputs` + `output_dir`;
+  output folder resolved by `features/images/lib/output.ts` (settings default
+  else a directory picker). Progress is per-file (done/total = file index).
+- Shared UI: `ImageStager` (dropzone + list, optional single/reorder),
+  `FormatPicker`, `QualitySlider`.
 
 ## 9. Decisions / conventions
 

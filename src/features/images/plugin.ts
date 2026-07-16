@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import {
   Minimize2,
   Scaling,
@@ -8,6 +9,13 @@ import {
   Images,
 } from "lucide-react";
 import type { Plugin, ToolDescriptor } from "@/types";
+
+const ConvertImagePage = lazy(() => import("./pages/ConvertImagePage"));
+const ResizeImagePage = lazy(() => import("./pages/ResizeImagePage"));
+const CropImagePage = lazy(() => import("./pages/CropImagePage"));
+const RotateImagePage = lazy(() => import("./pages/RotateImagePage"));
+const CompressImagePage = lazy(() => import("./pages/CompressImagePage"));
+const ImageToPdfPage = lazy(() => import("./pages/ImageToPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -20,7 +28,8 @@ const tools: ToolDescriptor[] = [
     accepts: ["image"],
     keywords: ["shrink", "optimize"],
     featured: true,
-    status: "planned",
+    status: "available",
+    component: CompressImagePage,
   },
   {
     id: "image.resize",
@@ -30,7 +39,8 @@ const tools: ToolDescriptor[] = [
     icon: Scaling,
     route: "/images/resize",
     accepts: ["image"],
-    status: "planned",
+    status: "available",
+    component: ResizeImagePage,
   },
   {
     id: "image.crop",
@@ -40,7 +50,8 @@ const tools: ToolDescriptor[] = [
     icon: Crop,
     route: "/images/crop",
     accepts: ["image"],
-    status: "planned",
+    status: "available",
+    component: CropImagePage,
   },
   {
     id: "image.rotate",
@@ -50,19 +61,21 @@ const tools: ToolDescriptor[] = [
     icon: RotateCw,
     route: "/images/rotate",
     accepts: ["image"],
-    status: "planned",
+    status: "available",
+    component: RotateImagePage,
   },
   {
     id: "image.convert",
     title: "Convert",
-    description: "PNG, JPEG, WEBP, BMP, TIFF, HEIC.",
+    description: "PNG, JPEG, WEBP, BMP, TIFF, GIF.",
     category: "images",
     icon: Repeat,
     route: "/images/convert",
     accepts: ["image"],
-    keywords: ["png", "jpeg", "webp", "heic"],
+    keywords: ["png", "jpeg", "webp", "gif"],
     featured: true,
-    status: "planned",
+    status: "available",
+    component: ConvertImagePage,
   },
   {
     id: "image.to-pdf",
@@ -73,7 +86,8 @@ const tools: ToolDescriptor[] = [
     route: "/images/to-pdf",
     accepts: ["image"],
     featured: true,
-    status: "planned",
+    status: "available",
+    component: ImageToPdfPage,
   },
   {
     id: "image.from-pdf",

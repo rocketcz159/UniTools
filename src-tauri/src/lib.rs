@@ -6,6 +6,8 @@
 //! TypeScript services layer. Keeping this logic in Rust keeps the UI thread
 //! responsive and the binaries small.
 
+mod imaging;
+mod jobs;
 mod pdf;
 
 use serde::Serialize;
@@ -39,7 +41,15 @@ pub fn run() {
             pdf::commands::pdf_organize,
             pdf::commands::pdf_compress,
             pdf::commands::pdf_page_count,
-            pdf::commands::pdf_cancel
+            pdf::commands::pdf_cancel,
+            imaging::commands::image_convert,
+            imaging::commands::image_resize,
+            imaging::commands::image_transform,
+            imaging::commands::image_crop,
+            imaging::commands::image_compress,
+            imaging::commands::image_to_pdf,
+            imaging::commands::image_dimensions,
+            imaging::commands::image_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UniTools application");
