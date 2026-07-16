@@ -7,8 +7,8 @@
 use tauri::AppHandle;
 
 use super::{
-    clear_cancel, emit_progress, is_cancelled, merge_documents, request_cancel, split_document,
-    PageRange,
+    clear_cancel, emit_progress, is_cancelled, merge_documents, request_cancel, rotate_document,
+    split_document, PageRange,
 };
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
@@ -67,6 +67,38 @@ pub async fn pdf_split(
 
     clear_cancel(&job_id);
     outcome
+}
+
+/// Rotates the selected pages of `input` by `angle` degrees (multiple of 90),
+/// writing the result to `output`. Empty `ranges` rotates every page.
+#[tauri::command]
+pub async fn pdf_rotate(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    angle: i64,
+    ranges: Vec<PageRange>,
+) -> Result<String, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let result_path = output.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        rotate_document(
+            &input,
+            &output,
+            angle,
+            &ranges,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome.map(|()| result_path)
 }
 
 /// Requests cancellation of an in-flight PDF job.

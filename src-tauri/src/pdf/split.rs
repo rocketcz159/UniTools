@@ -47,6 +47,20 @@ fn resolve_ranges(ranges: &[PageRange], page_count: u32) -> Result<Vec<PageRange
     Ok(ranges.to_vec())
 }
 
+/// Expands the requested ranges into a sorted, de-duplicated list of 1-based
+/// page numbers. An empty range list selects every page. Shared by operations
+/// that act on a page selection (rotate, organize).
+pub(crate) fn expand_pages(ranges: &[PageRange], page_count: u32) -> Result<Vec<u32>, String> {
+    let ranges = resolve_ranges(ranges, page_count)?;
+    let mut pages: Vec<u32> = ranges
+        .iter()
+        .flat_map(|range| range.start..=range.end)
+        .collect();
+    pages.sort_unstable();
+    pages.dedup();
+    Ok(pages)
+}
+
 fn output_name(stem: &str, range: PageRange) -> String {
     if range.start == range.end {
         format!("{stem}_page_{}.pdf", range.start)

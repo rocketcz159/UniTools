@@ -8,6 +8,7 @@
 
 pub mod commands;
 mod merge;
+mod rotate;
 mod split;
 
 use std::sync::Mutex;
@@ -16,6 +17,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 pub use merge::merge_documents;
+pub use rotate::rotate_document;
 pub use split::{split_document, PageRange};
 
 /// Event channel the frontend subscribes to for live PDF job progress.

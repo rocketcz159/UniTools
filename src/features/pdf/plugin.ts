@@ -15,6 +15,7 @@ import type { Plugin, ToolDescriptor } from "@/types";
 
 const MergePdfPage = lazy(() => import("./pages/MergePdfPage"));
 const SplitPdfPage = lazy(() => import("./pages/SplitPdfPage"));
+const RotatePdfPage = lazy(() => import("./pages/RotatePdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -63,7 +64,9 @@ const tools: ToolDescriptor[] = [
     icon: RotateCw,
     route: "/pdf/rotate",
     accepts: ["pdf"],
-    status: "planned",
+    keywords: ["turn", "orientation", "otočit"],
+    status: "available",
+    component: RotatePdfPage,
   },
   {
     id: "pdf.organize",

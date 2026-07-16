@@ -142,3 +142,33 @@ export function splitPdf(params: SplitPdfParams): Promise<string[]> {
     signal: params.signal,
   });
 }
+
+export interface RotatePdfParams {
+  /** Absolute path of the PDF to rotate. */
+  input: string;
+  /** Absolute destination path for the rotated document. */
+  output: string;
+  /** Clockwise angle in degrees; must be a multiple of 90 (negatives allowed). */
+  angle: number;
+  /** Pages to rotate; an empty list rotates every page. */
+  ranges: PageRange[];
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Rotates the selected pages of a PDF, returning the output path. */
+export function rotatePdf(params: RotatePdfParams): Promise<string> {
+  return runPdfCommand<string>({
+    command: "pdf_rotate",
+    args: {
+      input: params.input,
+      output: params.output,
+      angle: params.angle,
+      ranges: params.ranges,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
