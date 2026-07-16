@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { extractArchive } from "@/services/archive/archive-service";
 import { runJob } from "@/services/queue/run-job";
-import { FileStager } from "../components/FileStager";
+import { FileStager } from "@/components/common/FileStager";
 import { resolveOutputDir } from "../lib/output";
 import type { ManagedFile } from "@/types";
 

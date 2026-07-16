@@ -8,8 +8,9 @@ use tauri::AppHandle;
 
 use super::{
     clear_cancel, csv_to_json_file, csv_to_xml_file, emit_progress, html_to_markdown_file,
-    is_cancelled, json_to_csv_file, markdown_to_html_file, request_cancel, transform_text_file,
-    xml_to_csv_file, ConvertResult, TextResult, TextTransformOptions,
+    is_cancelled, json_to_csv_file, markdown_to_html_file, merge_workbooks, request_cancel,
+    transform_text_file, xml_to_csv_file, ConvertResult, MergeResult, TextResult,
+    TextTransformOptions,
 };
 
 /// Derives a document title from an output path's file stem (fallback "Document").
@@ -197,6 +198,32 @@ pub async fn doc_text_transform(
             &input,
             &output,
             &options,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Merges every worksheet of every input workbook into a single `.xlsx`.
+#[tauri::command]
+pub async fn doc_excel_merge(
+    app: AppHandle,
+    job_id: String,
+    inputs: Vec<String>,
+    output: String,
+) -> Result<MergeResult, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        merge_workbooks(
+            &inputs,
+            &output,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )

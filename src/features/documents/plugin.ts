@@ -12,6 +12,7 @@ import type { Plugin, ToolDescriptor } from "@/types";
 
 const CsvJsonPage = lazy(() => import("./pages/CsvJsonPage"));
 const CsvXmlPage = lazy(() => import("./pages/CsvXmlPage"));
+const ExcelMergePage = lazy(() => import("./pages/ExcelMergePage"));
 const MarkdownPage = lazy(() => import("./pages/MarkdownPage"));
 const TextToolsPage = lazy(() => import("./pages/TextToolsPage"));
 
@@ -39,12 +40,14 @@ const tools: ToolDescriptor[] = [
   {
     id: "doc.excel-merge",
     title: "Excel merge",
-    description: "Merge sheets or workbooks.",
+    description: "Combine sheets from multiple workbooks.",
     category: "documents",
     icon: Table,
     route: "/documents/excel-merge",
     accepts: ["spreadsheet"],
-    status: "planned",
+    keywords: ["excel", "xlsx", "merge", "workbook"],
+    status: "available",
+    component: ExcelMergePage,
   },
   {
     id: "doc.csv",

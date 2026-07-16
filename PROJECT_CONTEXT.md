@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents), pure-Rust tools continued. Added (1) Markdown ⇄ HTML (`doc.markdown`, `pulldown-cmark` + `htmd`), (2) Text tools (`doc.txt`, single-pass cleanup: line endings/trim/BOM/tabs/final newline), and (3) CSV ⇄ XML (`doc.xml`, `csv` + `quick-xml`): CSV→XML emits `<rows>/<row>/<field name="…">` (auto-escaped), XML→CSV unions field names into columns (first-seen order), missing cells empty — lossless round-trip. New commands `doc_csv_to_xml` / `doc_xml_to_csv`; both cancellable + per-record progress on the shared `documents:progress`/`doc_cancel` channel. 59 Rust tests pass (16 new documents: 4 markdown + 6 text + 6 csv/xml); typecheck/lint/build clean. Remaining Phase 3 tools (Word/Excel/PPT conversions, PDF→image) are deferred — they need heavy/native deps (Office format libs, a C-backed PDF rasteriser) and a dependency decision._
+_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents), pure-Rust Office tools added (per user decision to accept text/value-level fidelity). New this pass: (1) **PDF → Word** (`convert.pdf-to-word`, PDF engine `pdf/to_word.rs` + `docx-rs`) — text-only .docx, "Page N" headings + paragraphs, page breaks; (2) **Excel merge** (`doc.excel-merge`, `documents/excel_merge.rs` + `calamine`/`rust_xlsxwriter`) — combines every sheet of every input workbook into one .xlsx, value-level (no styles/formulas/charts), sheet names sanitised + de-duped. Earlier this session: Markdown⇄HTML (`doc.markdown`), Text tools (`doc.txt`), CSV⇄XML (`doc.xml`). `FileStager` widget moved to `components/common/` (shared by compression + documents). 67 Rust tests pass (24 new: 4 md + 6 text + 6 csv/xml + 3 pdf→word + 5 excel); typecheck/lint/build clean. Remaining deferred: Word→PDF, PDF→Excel, PDF→PPT, Word merge/split (layout/format complexity) and PDF→Image (needs a C-backed rasteriser) — flagged for a dependency/scope decision._
 
 ---
 
@@ -225,10 +225,20 @@ drop-suggestions update automatically — no shell changes.
     `doc_csv_to_xml` / `doc_xml_to_csv`. Documents now expose 7 tools (5
     available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML, Text tools; Word/Excel merge &
     split still `planned`).
-  - **Deferred (need a dependency decision):** Word/Excel/PPT conversions need
-    Office-format libraries; PDF→image needs a native PDF rasteriser (e.g.
-    pdfium, C-backed). Not pulled in to respect the "avoid unnecessary/heavy
-    dependencies" rule — flag to the user before adding.
+  - **Excel merge ✅** `doc.excel-merge` — `calamine` (read `.xlsx`/`.xls`/`.ods`)
+    + `rust_xlsxwriter` (write `.xlsx`). Copies every worksheet of every input
+    workbook into one output workbook, one sheet per input sheet; **value-level**
+    (text/number/bool/date-serial — no styles/formulas/charts/images). Sheet
+    names sanitised to Excel rules (≤31 chars, no `[]:*?/\`) and de-duped with
+    `_N`. Rust: `documents/excel_merge.rs` (`MergeResult { output, sheetCount,
+    rowCount }`; 5 tests, per-file progress + cancel). Frontend:
+    `features/documents/pages/ExcelMergePage.tsx` (multi-file `FileStager`,
+    restricts to xlsx/xls/ods) + `mergeExcel()`; command `doc_excel_merge`.
+    Documents now expose 8 tools (6 available; Word merge/split still `planned`).
+  - **Deferred (need a dependency/scope decision):** Word→PDF, PDF→Excel,
+    PDF→PPT and Word merge/split (full layout engine or complex Office-format
+    manipulation, low fidelity); PDF→image needs a native PDF rasteriser (e.g.
+    pdfium, C-backed). Not pulled in yet — flag to the user before adding.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.

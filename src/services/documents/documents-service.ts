@@ -182,3 +182,34 @@ export function transformText(params: TransformTextParams): Promise<TextResult> 
     signal: params.signal,
   });
 }
+
+/** Counts reported by an Excel workbook merge. */
+export interface MergeResult {
+  /** Absolute path of the written workbook. */
+  output: string;
+  /** Number of worksheets written. */
+  sheetCount: number;
+  /** Total data rows copied across all sheets. */
+  rowCount: number;
+}
+
+export interface MergeExcelParams {
+  /** Absolute paths of the workbooks to merge, in order. */
+  inputs: string[];
+  /** Absolute destination path for the merged .xlsx. */
+  output: string;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Merges every sheet of every input workbook into one .xlsx (desktop only). */
+export function mergeExcel(params: MergeExcelParams): Promise<MergeResult> {
+  return runDocumentCommand<MergeResult>({
+    command: "doc_excel_merge",
+    args: { inputs: params.inputs, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}

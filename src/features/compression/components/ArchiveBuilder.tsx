@@ -10,7 +10,7 @@ import { PLATFORM } from "@/services/platform";
 import { createArchive, type ArchiveFormat } from "@/services/archive/archive-service";
 import { fileService } from "@/services/file/file-service";
 import { runJob } from "@/services/queue/run-job";
-import { FileStager } from "./FileStager";
+import { FileStager } from "@/components/common/FileStager";
 import type { ManagedFile } from "@/types";
 
 /** A selectable archive format with its display label and file extension. */

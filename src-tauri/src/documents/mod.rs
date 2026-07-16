@@ -8,6 +8,7 @@
 pub mod commands;
 mod csv_json;
 mod csv_xml;
+mod excel_merge;
 mod markdown;
 mod text_tools;
 
@@ -15,6 +16,7 @@ use tauri::AppHandle;
 
 pub use csv_json::{csv_to_json_file, json_to_csv_file, ConvertResult};
 pub use csv_xml::{csv_to_xml_file, xml_to_csv_file};
+pub use excel_merge::{merge_workbooks, MergeResult};
 pub use markdown::{html_to_markdown_file, markdown_to_html_file};
 pub use text_tools::{transform_text_file, TextTransformOptions};
 

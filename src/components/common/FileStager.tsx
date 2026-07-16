@@ -20,9 +20,10 @@ interface FileStagerProps {
 }
 
 /**
- * Reusable staging area for compression tools: a dropzone plus the list of
- * added files with per-item removal. Unlike the image stager this accepts any
- * file kind, so it can pack arbitrary files or take a single archive to unpack.
+ * Reusable staging area: a dropzone plus the list of added files with per-item
+ * removal. Accepts any file kind (optionally filtered via `accept`), so it can
+ * pack arbitrary files, take a single archive to unpack, or gather workbooks to
+ * merge. Shared across the compression and documents features.
  */
 export function FileStager({ files, onChange, hint, accept, single, archive }: FileStagerProps) {
   const addFiles = (incoming: ManagedFile[]) => {
