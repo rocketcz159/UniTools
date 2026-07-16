@@ -6,7 +6,10 @@
 
 use tauri::AppHandle;
 
-use super::{clear_cancel, emit_progress, is_cancelled, merge_documents, request_cancel};
+use super::{
+    clear_cancel, emit_progress, is_cancelled, merge_documents, request_cancel, split_document,
+    PageRange,
+};
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
 /// Returns the output path on success.
@@ -34,6 +37,36 @@ pub async fn pdf_merge(
 
     clear_cancel(&job_id);
     outcome.map(|()| result_path)
+}
+
+/// Splits `input` into one PDF per page range, written to `output_dir`.
+/// When `ranges` is empty every page becomes its own file. Returns the created
+/// paths.
+#[tauri::command]
+pub async fn pdf_split(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output_dir: String,
+    ranges: Vec<PageRange>,
+) -> Result<Vec<String>, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        split_document(
+            &input,
+            &output_dir,
+            &ranges,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
 }
 
 /// Requests cancellation of an in-flight PDF job.

@@ -8,6 +8,7 @@
 
 pub mod commands;
 mod merge;
+mod split;
 
 use std::sync::Mutex;
 
@@ -15,6 +16,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 pub use merge::merge_documents;
+pub use split::{split_document, PageRange};
 
 /// Event channel the frontend subscribes to for live PDF job progress.
 const PROGRESS_EVENT: &str = "pdf:progress";

@@ -14,6 +14,7 @@ import {
 import type { Plugin, ToolDescriptor } from "@/types";
 
 const MergePdfPage = lazy(() => import("./pages/MergePdfPage"));
+const SplitPdfPage = lazy(() => import("./pages/SplitPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -39,7 +40,8 @@ const tools: ToolDescriptor[] = [
     accepts: ["pdf"],
     keywords: ["divide", "ranges", "rozdělit"],
     featured: true,
-    status: "planned",
+    status: "available",
+    component: SplitPdfPage,
   },
   {
     id: "pdf.compress",

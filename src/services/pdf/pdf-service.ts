@@ -84,3 +84,61 @@ export function mergePdf(params: MergePdfParams): Promise<string> {
     signal: params.signal,
   });
 }
+
+/** An inclusive, 1-based page range. */
+export interface PageRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * Parses a page-range expression like `"1-3, 5, 8-10"` into structured ranges.
+ * Throws on malformed tokens; out-of-bounds ranges are validated by the backend
+ * against the document's real page count.
+ */
+export function parsePageRanges(expression: string): PageRange[] {
+  const tokens = expression
+    .split(",")
+    .map((token) => token.trim())
+    .filter(Boolean);
+
+  return tokens.map((token) => {
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(token);
+    if (!match) {
+      throw new Error(`Invalid page range: "${token}".`);
+    }
+    const start = Number(match[1]);
+    const end = match[2] ? Number(match[2]) : start;
+    if (start < 1 || end < start) {
+      throw new Error(`Invalid page range: "${token}".`);
+    }
+    return { start, end };
+  });
+}
+
+export interface SplitPdfParams {
+  /** Absolute path of the PDF to split. */
+  input: string;
+  /** Absolute destination directory for the produced files. */
+  outputDir: string;
+  /** Ranges to extract; an empty list splits every page into its own file. */
+  ranges: PageRange[];
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Splits a PDF into one file per range, returning the created paths. */
+export function splitPdf(params: SplitPdfParams): Promise<string[]> {
+  return runPdfCommand<string[]>({
+    command: "pdf_split",
+    args: {
+      input: params.input,
+      outputDir: params.outputDir,
+      ranges: params.ranges,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}

@@ -34,6 +34,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_info,
             pdf::commands::pdf_merge,
+            pdf::commands::pdf_split,
             pdf::commands::pdf_cancel
         ])
         .run(tauri::generate_context!())
