@@ -7,10 +7,24 @@
 
 pub mod commands;
 mod csv_json;
+mod markdown;
+mod text_tools;
 
 use tauri::AppHandle;
 
 pub use csv_json::{csv_to_json_file, json_to_csv_file, ConvertResult};
+pub use markdown::{html_to_markdown_file, markdown_to_html_file};
+pub use text_tools::{transform_text_file, TextTransformOptions};
+
+/// Outcome of a text-oriented conversion (Markdown/HTML/plain text).
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextResult {
+    /// Absolute path of the written file.
+    pub output: String,
+    /// Number of characters written to the output.
+    pub char_count: u64,
+}
 
 // Cancellation and progress are shared across every engine.
 pub use crate::jobs::{clear_cancel, is_cancelled, request_cancel};

@@ -102,3 +102,61 @@ export function jsonToCsv(params: ConvertFileParams): Promise<ConvertResult> {
     signal: params.signal,
   });
 }
+
+/** Result of a text-oriented conversion (Markdown / HTML / plain text). */
+export interface TextResult {
+  /** Absolute path of the written file. */
+  output: string;
+  /** Number of characters written. */
+  charCount: number;
+}
+
+/** Converts a Markdown file into a standalone HTML document (desktop only). */
+export function markdownToHtml(params: ConvertFileParams): Promise<TextResult> {
+  return runDocumentCommand<TextResult>({
+    command: "doc_markdown_to_html",
+    args: { input: params.input, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
+/** Converts an HTML file into Markdown (desktop only). */
+export function htmlToMarkdown(params: ConvertFileParams): Promise<TextResult> {
+  return runDocumentCommand<TextResult>({
+    command: "doc_html_to_markdown",
+    args: { input: params.input, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
+/** Target line-ending style applied by the text cleanup tool. */
+export type LineEnding = "lf" | "crlf" | "cr";
+
+/** Which cleanups the text tool should apply (mirrors the Rust payload). */
+export interface TextTransformOptions {
+  lineEnding: LineEnding;
+  trimTrailingWhitespace: boolean;
+  ensureFinalNewline: boolean;
+  stripBom: boolean;
+  /** When set, replace each tab with this many spaces. */
+  tabsToSpaces: number | null;
+}
+
+export interface TransformTextParams extends ConvertFileParams {
+  options: TextTransformOptions;
+}
+
+/** Applies text cleanups (line endings, whitespace, BOM, tabs) (desktop only). */
+export function transformText(params: TransformTextParams): Promise<TextResult> {
+  return runDocumentCommand<TextResult>({
+    command: "doc_text_transform",
+    args: { input: params.input, output: params.output, options: params.options },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}

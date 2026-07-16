@@ -10,6 +10,8 @@ import {
 import type { Plugin, ToolDescriptor } from "@/types";
 
 const CsvJsonPage = lazy(() => import("./pages/CsvJsonPage"));
+const MarkdownPage = lazy(() => import("./pages/MarkdownPage"));
+const TextToolsPage = lazy(() => import("./pages/TextToolsPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -62,17 +64,21 @@ const tools: ToolDescriptor[] = [
     icon: FileCode,
     route: "/documents/markdown",
     accepts: ["text"],
-    status: "planned",
+    keywords: ["markdown", "md", "html", "convert"],
+    status: "available",
+    component: MarkdownPage,
   },
   {
     id: "doc.txt",
     title: "Text tools",
-    description: "Encoding, line endings and cleanup.",
+    description: "Line endings, whitespace, BOM and tab cleanup.",
     category: "documents",
     icon: FileText,
     route: "/documents/txt",
     accepts: ["text"],
-    status: "planned",
+    keywords: ["text", "line endings", "whitespace", "cleanup"],
+    status: "available",
+    component: TextToolsPage,
   },
 ];
 

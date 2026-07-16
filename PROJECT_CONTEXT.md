@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 3 IN PROGRESS (Conversion + Documents): (1) PDF → Text/Markdown/HTML (`convert.pdf-to-text`) via native Rust `pdf_to_text` (lopdf `extract_text`, page-by-page). (2) CSV ⇄ JSON (`doc.csv`) via a new native `documents` engine (`csv` crate + `serde_json`): CSV→JSON emits an array of string-valued objects; JSON→CSV unions keys into columns, missing cells empty, non-strings serialised compactly. New `documents:progress`/`doc_cancel` channel (shared job-control). 43 Rust tests pass (5 new documents); typecheck/lint/build clean._
+_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents): added the two remaining pure-Rust document tools. (1) Markdown ⇄ HTML (`doc.markdown`): MD→HTML via `pulldown-cmark` (CommonMark + tables/tasklists/strikethrough/footnotes) wrapped in a standalone HTML doc; HTML→MD via `htmd`. (2) Text tools (`doc.txt`): single-pass cleanup — line-ending normalise (LF/CRLF/CR), trim trailing whitespace, strip BOM, expand tabs→spaces, ensure final newline. Both are single-file, return `TextResult { output, charCount }`, reuse the `documents:progress`/`doc_cancel` channel, and are cancellable. 3 new `documents` commands (`doc_markdown_to_html`, `doc_html_to_markdown`, `doc_text_transform`). 53 Rust tests pass (10 new documents: 4 markdown + 6 text); typecheck/lint/build clean. Remaining Phase 3 tools (Word/Excel/PPT conversions, PDF→image) are deferred — they need heavy/native deps (Office format libs, a C-backed PDF rasteriser) and a dependency decision._
 
 ---
 
@@ -169,7 +169,8 @@ drop-suggestions update automatically — no shell changes.
     All 4 compression tool descriptors are now `status: "available"`.
   - NOTE: extraction supports deflate/stored ZIP (bzip2/zstd ZIP members and
     RAR are future enhancements — would add C-backed deps).
-- **Phase 3 — Conversion & Documents 🚧 IN PROGRESS**.
+- **Phase 3 — Conversion & Documents 🚧 IN PROGRESS** (pure-Rust tools done;
+  Office/rasterisation tools deferred pending a dependency decision).
   - **PDF → Text/Markdown/HTML ✅** `pdf_to_text` — extends the PDF engine:
     pure `extract_text_document` (lopdf `extract_text` per page → TXT / Markdown
     with `## Page N` headings / standalone HTML doc with escaped per-page
@@ -187,9 +188,26 @@ drop-suggestions update automatically — no shell changes.
     `documents:progress` / `doc_cancel`). Frontend:
     `src/features/documents/pages/CsvJsonPage.tsx` (direction toggle) +
     `src/services/documents/documents-service.ts`. Descriptor now `available`.
-  - Remaining conversion/documents tools still `planned` (Word/Excel/PPT need
-    Office format libs; PDF→image needs a rasteriser; Markdown⇄HTML, text tools,
-    CSV↔XML are good next candidates).
+  - **Markdown ⇄ HTML ✅** `doc.markdown` — MD→HTML via `pulldown-cmark`
+    (CommonMark + tables/tasklists/strikethrough/footnotes/smart-punct), wrapped
+    in a minimal standalone HTML document (escaped `<title>` from the output
+    stem); HTML→MD via `htmd` (Turndown-inspired). Rust:
+    `documents/markdown.rs` (4 tests). Frontend:
+    `features/documents/pages/MarkdownPage.tsx` (direction toggle) +
+    `markdownToHtml()` / `htmlToMarkdown()`.
+  - **Text tools ✅** `doc.txt` — single-pass UTF-8 cleanup: normalise line
+    endings (LF/CRLF/CR), trim trailing whitespace, strip a leading BOM, expand
+    tabs→spaces (configurable width) and ensure a final newline. Rust:
+    `documents/text_tools.rs` (`TextTransformOptions` deserialised camelCase;
+    6 tests). Frontend: `features/documents/pages/TextToolsPage.tsx`
+    (line-ending picker + option switches) + `transformText()`.
+  - Both return `TextResult { output, charCount }` (see `documents/mod.rs`) via
+    commands `doc_markdown_to_html` / `doc_html_to_markdown` / `doc_text_transform`.
+  - **Deferred (need a dependency decision):** Word/Excel/PPT conversions need
+    Office-format libraries; PDF→image needs a native PDF rasteriser (e.g.
+    pdfium, C-backed). Not pulled in to respect the "avoid unnecessary/heavy
+    dependencies" rule — flag to the user before adding. CSV↔XML remains a good
+    pure-Rust next candidate.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.
@@ -237,8 +255,9 @@ drop-suggestions update automatically — no shell changes.
   (Tauri-free, `on_progress`/`should_cancel` closures) with `#[tauri::command]`
   wrappers in `documents/commands.rs` on `spawn_blocking`. Progress channel is
   `documents:progress`; cancellation via `doc_cancel` (shared registry).
-- Path-based single-file conversions returning `ConvertResult`
-  (`output` + `recordCount`). Frontend calls go through
+- Path-based single-file conversions. Data conversions return `ConvertResult`
+  (`output` + `recordCount`); text conversions (Markdown/HTML/plain text) return
+  `TextResult` (`output` + `charCount`). Frontend calls go through
   `src/services/documents/documents-service.ts`.
 
 ## 9. Decisions / conventions
