@@ -26,7 +26,7 @@ const tools: ToolDescriptor[] = [
     accepts: ["pdf"],
     keywords: ["combine", "join", "spojit"],
     featured: true,
-    status: "beta",
+    status: "available",
     component: MergePdfPage,
   },
   {

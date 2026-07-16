@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-16 — Phase 0 complete; migrated to React 19; stack/structure discrepancies resolved._
+_Last updated: 2026-07-16 — Rust/Tauri toolchain installed & verified (cargo build + cargo tauri dev OK); Phase 1 started: PDF Merge implemented for real (native Rust + invoke)._
 
 ---
 
@@ -75,16 +75,23 @@ Conversion 6.
 
 ## 5. Environment notes (important)
 
-- Machine had **no working system Node/npm** and **no Rust**. I installed
-  **Node.js 24.18.0 LTS via winget** (user scope) at:
-  `C:\Users\ASUS\AppData\Local\Microsoft\WinGet\Packages\OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe\node-v24.18.0-win-x64`
-  — prepend this to PATH in a shell if `npm` isn't found.
-- **Rust toolchain + MSVC Build Tools are NOT installed** → `tauri:dev` /
-  `tauri:build` won't run yet. `npm run dev` (web preview) works without Rust.
+- **Toolchain is now fully installed and verified** (2026-07-16):
+  - **Rust** stable 1.97.1 (`x86_64-pc-windows-msvc`) via rustup at
+    `%USERPROFILE%\.cargo\bin` — prepend to PATH if `cargo`/`rustc` not found.
+  - **MSVC** C++ Build Tools present (Visual Studio Community 2022, MSVC 14.44).
+  - **cargo-tauri** 2.11.4 installed (`cargo install tauri-cli`), so both
+    `cargo build` and `cargo tauri dev` succeed. (`npm run tauri:dev` also works.)
+  - **Node.js 24.18.0 LTS** (winget, user scope) at
+    `C:\Users\ASUS\AppData\Local\Microsoft\WinGet\Packages\OpenJS.NodeJS.LTS_Microsoft.Winget.Source_8wekyb3d8bbwe\node-v24.18.0-win-x64`
+    — prepend to PATH if `npm` isn't found; npm 11.16.0.
 - Windows shell sandbox is unsupported here → shell commands need
-  `required_permissions: ["all"]` (and `full_network` for winget/network).
-- `src-tauri/tauri.conf.json` references icons under `src-tauri/icons/` that do
-  not exist yet → run `npm run tauri icon <logo.png>` before first Tauri build.
+  `required_permissions: ["all"]` (and `full_network` for network/cargo/winget).
+- `cargo tauri dev` runs with `CARGO_TARGET_DIR` redirected into a sandbox cache
+  dir; the plain `src-tauri/target` is used by `cargo build`/`cargo test`.
+- `src-tauri/tauri.conf.json` references desktop icons under `src-tauri/icons/`
+  that do not exist yet (only Android XML stubs). `cargo build`/`cargo tauri dev`
+  work without them; run `npm run tauri icon <logo.png>` before `tauri build`
+  (bundling) to produce the ico/icns/png set.
 
 ## 6. Commands
 
@@ -105,14 +112,28 @@ drop-suggestions update automatically — no shell changes.
 
 ## 8. Roadmap (next up)
 
-- **Phase 1 — PDF engine** (Rust: merge/split/compress/rotate/organize/watermark).
+- **Phase 1 — PDF engine (IN PROGRESS)**. Order: Merge ✅ → Split → Rotate →
+  Organize → Compress. Each is real (native Rust via `invoke()`), tested and
+  committed before the next. No mock Rust.
+  - **Merge ✅** `pdf_merge` (lopdf) — renumber + rebuild single catalog/page
+    tree, first-file metadata preserved, per-file progress, cancellable. Rust
+    unit tests in `src-tauri/src/pdf/merge.rs`. Frontend: `MergePdfPage` +
+    `src/services/pdf/pdf-service.ts`.
 - Phase 2 — Images & Compression engines.
 - Phase 3 — Conversion & Documents.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.
 
-_Phase 1 has NOT been started (per user instruction)._
+### PDF engine conventions (Phase 1)
+- Rust lives in `src-tauri/src/pdf/`: `merge.rs` etc. (pure, testable algorithms
+  taking `on_progress`/`should_cancel` closures) + `commands.rs` (`#[tauri::command]`
+  wrappers running work on `spawn_blocking`) + `mod.rs` (progress event
+  `pdf:progress` + a `Mutex<Vec<String>>` cancellation registry).
+- Frontend calls go through `src/services/pdf/pdf-service.ts`, which invokes the
+  command, bridges `pdf:progress` → `onProgress`, and forwards `AbortSignal` →
+  `pdf_cancel`. Screens wrap it in `runJob` for uniform queue/history/notifs.
+- JS passes `jobId` (camelCase) → Rust `job_id` (Tauri arg conversion).
 
 ## 9. Decisions / conventions
 

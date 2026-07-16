@@ -6,14 +6,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dropzone } from "@/components/common/Dropzone";
 import { EmptyState } from "@/components/common/EmptyState";
+import { container } from "@/core/di/container";
+import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
+import { mergePdf } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
 import type { ManagedFile } from "@/types";
 
 /**
- * Merge PDF workspace. The UI is complete (staging, reordering, removing and a
- * tracked job with progress); the actual PDF stitching engine is enabled in a
- * later phase behind the same `runJob` call, so this screen won't change.
+ * Merge PDF workspace: stage, reorder and remove PDFs, then combine them into a
+ * single document via the native Rust engine. The operation runs as a tracked
+ * job (live progress, cancellable) and writes to a user-chosen destination.
  */
 export default function MergePdfPage() {
   const [files, setFiles] = useState<ManagedFile[]>([]);
@@ -36,20 +39,33 @@ export default function MergePdfPage() {
   const remove = (id: string) =>
     setFiles((prev) => prev.filter((f) => f.id !== id));
 
-  const merge = () =>
-    runJob({
+  const merge = async () => {
+    const platform = container.resolve(PLATFORM);
+    const output = await platform.saveFileDialog({
+      defaultPath: "merged.pdf",
+      filters: [{ name: "PDF", extensions: ["pdf"] }],
+    });
+    if (!output) return;
+
+    const inputPaths = files.map((f) => f.path);
+    const jobId = crypto.randomUUID();
+
+    await runJob({
       toolId: "pdf.merge",
       title: `Merge ${files.length} PDFs`,
-      inputPaths: files.map((f) => f.path),
+      inputPaths,
       work: async ({ onProgress, signal }) => {
-        // Placeholder pipeline: simulate progress until the Rust/pdf engine lands.
-        for (let i = 1; i <= 10 && !signal.aborted; i++) {
-          await new Promise((r) => setTimeout(r, 150));
-          onProgress({ ratio: i / 10 });
-        }
-        return { outputPaths: ["merged.pdf"] };
+        const outputPath = await mergePdf({
+          inputs: inputPaths,
+          output,
+          jobId,
+          onProgress: (ratio) => onProgress({ ratio }),
+          signal,
+        });
+        return { outputPaths: [outputPath] };
       },
     });
+  };
 
   return (
     <div className="space-y-4">
