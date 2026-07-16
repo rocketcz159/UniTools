@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents): added the two remaining pure-Rust document tools. (1) Markdown ⇄ HTML (`doc.markdown`): MD→HTML via `pulldown-cmark` (CommonMark + tables/tasklists/strikethrough/footnotes) wrapped in a standalone HTML doc; HTML→MD via `htmd`. (2) Text tools (`doc.txt`): single-pass cleanup — line-ending normalise (LF/CRLF/CR), trim trailing whitespace, strip BOM, expand tabs→spaces, ensure final newline. Both are single-file, return `TextResult { output, charCount }`, reuse the `documents:progress`/`doc_cancel` channel, and are cancellable. 3 new `documents` commands (`doc_markdown_to_html`, `doc_html_to_markdown`, `doc_text_transform`). 53 Rust tests pass (10 new documents: 4 markdown + 6 text); typecheck/lint/build clean. Remaining Phase 3 tools (Word/Excel/PPT conversions, PDF→image) are deferred — they need heavy/native deps (Office format libs, a C-backed PDF rasteriser) and a dependency decision._
+_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents), pure-Rust tools continued. Added (1) Markdown ⇄ HTML (`doc.markdown`, `pulldown-cmark` + `htmd`), (2) Text tools (`doc.txt`, single-pass cleanup: line endings/trim/BOM/tabs/final newline), and (3) CSV ⇄ XML (`doc.xml`, `csv` + `quick-xml`): CSV→XML emits `<rows>/<row>/<field name="…">` (auto-escaped), XML→CSV unions field names into columns (first-seen order), missing cells empty — lossless round-trip. New commands `doc_csv_to_xml` / `doc_xml_to_csv`; both cancellable + per-record progress on the shared `documents:progress`/`doc_cancel` channel. 59 Rust tests pass (16 new documents: 4 markdown + 6 text + 6 csv/xml); typecheck/lint/build clean. Remaining Phase 3 tools (Word/Excel/PPT conversions, PDF→image) are deferred — they need heavy/native deps (Office format libs, a C-backed PDF rasteriser) and a dependency decision._
 
 ---
 
@@ -201,13 +201,24 @@ drop-suggestions update automatically — no shell changes.
     `documents/text_tools.rs` (`TextTransformOptions` deserialised camelCase;
     6 tests). Frontend: `features/documents/pages/TextToolsPage.tsx`
     (line-ending picker + option switches) + `transformText()`.
-  - Both return `TextResult { output, charCount }` (see `documents/mod.rs`) via
-    commands `doc_markdown_to_html` / `doc_html_to_markdown` / `doc_text_transform`.
+  - Markdown/text return `TextResult { output, charCount }` (see
+    `documents/mod.rs`) via commands `doc_markdown_to_html` /
+    `doc_html_to_markdown` / `doc_text_transform`.
+  - **CSV ⇄ XML ✅** `doc.xml` — `csv` crate + `quick-xml`. CSV→XML writes a
+    structured, indented document `<rows><row><field name="header">value</field>
+    …</row></rows>` (values auto-escaped); XML→CSV parses that same shape,
+    unions `field` names as columns (first-seen order) and fills gaps with empty
+    cells — lossless string round-trip. Rust: `documents/csv_xml.rs` (6 tests;
+    entity unescape via `quick_xml::escape::unescape`). Frontend:
+    `features/documents/pages/CsvXmlPage.tsx` (direction toggle) +
+    `csvToXml()` / `xmlToCsv()`. Returns `ConvertResult` via commands
+    `doc_csv_to_xml` / `doc_xml_to_csv`. Documents now expose 7 tools (5
+    available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML, Text tools; Word/Excel merge &
+    split still `planned`).
   - **Deferred (need a dependency decision):** Word/Excel/PPT conversions need
     Office-format libraries; PDF→image needs a native PDF rasteriser (e.g.
     pdfium, C-backed). Not pulled in to respect the "avoid unnecessary/heavy
-    dependencies" rule — flag to the user before adding. CSV↔XML remains a good
-    pure-Rust next candidate.
+    dependencies" rule — flag to the user before adding.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.

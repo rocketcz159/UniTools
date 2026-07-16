@@ -5,11 +5,13 @@ import {
   Table,
   FileJson,
   FileCode,
+  FileCode2,
   FileText,
 } from "lucide-react";
 import type { Plugin, ToolDescriptor } from "@/types";
 
 const CsvJsonPage = lazy(() => import("./pages/CsvJsonPage"));
+const CsvXmlPage = lazy(() => import("./pages/CsvXmlPage"));
 const MarkdownPage = lazy(() => import("./pages/MarkdownPage"));
 const TextToolsPage = lazy(() => import("./pages/TextToolsPage"));
 
@@ -55,6 +57,18 @@ const tools: ToolDescriptor[] = [
     keywords: ["json", "csv", "convert"],
     status: "available",
     component: CsvJsonPage,
+  },
+  {
+    id: "doc.xml",
+    title: "CSV ⇄ XML",
+    description: "Convert CSV to structured XML and back.",
+    category: "documents",
+    icon: FileCode2,
+    route: "/documents/xml",
+    accepts: ["spreadsheet", "text"],
+    keywords: ["xml", "csv", "convert"],
+    status: "available",
+    component: CsvXmlPage,
   },
   {
     id: "doc.markdown",

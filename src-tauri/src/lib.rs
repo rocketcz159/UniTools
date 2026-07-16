@@ -58,6 +58,8 @@ pub fn run() {
             archive::commands::archive_cancel,
             documents::commands::doc_csv_to_json,
             documents::commands::doc_json_to_csv,
+            documents::commands::doc_csv_to_xml,
+            documents::commands::doc_xml_to_csv,
             documents::commands::doc_markdown_to_html,
             documents::commands::doc_html_to_markdown,
             documents::commands::doc_text_transform,

@@ -103,6 +103,28 @@ export function jsonToCsv(params: ConvertFileParams): Promise<ConvertResult> {
   });
 }
 
+/** Converts a CSV file into the structured XML shape (desktop only). */
+export function csvToXml(params: ConvertFileParams): Promise<ConvertResult> {
+  return runDocumentCommand<ConvertResult>({
+    command: "doc_csv_to_xml",
+    args: { input: params.input, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
+/** Converts structured XML into a CSV file (desktop only). */
+export function xmlToCsv(params: ConvertFileParams): Promise<ConvertResult> {
+  return runDocumentCommand<ConvertResult>({
+    command: "doc_xml_to_csv",
+    args: { input: params.input, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 /** Result of a text-oriented conversion (Markdown / HTML / plain text). */
 export interface TextResult {
   /** Absolute path of the written file. */

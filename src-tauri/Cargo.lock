@@ -4817,6 +4817,7 @@ dependencies = [
  "image",
  "lopdf",
  "pulldown-cmark",
+ "quick-xml",
  "serde",
  "serde_json",
  "sevenz-rust",
