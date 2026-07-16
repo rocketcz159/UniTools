@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-16 — Phase 2 IMAGE engine COMPLETE: Convert, Resize, Rotate/Flip, Crop, Compress, Image→PDF all real (native Rust `image` crate + lopdf, via `invoke()`), plus a shared job-control refactor. 22 Rust tests pass; typecheck/lint/build clean. Compression (archives) engine still pending._
+_Last updated: 2026-07-17 — Phase 2b COMPRESSION (archives) engine COMPLETE: Create ZIP/7Z/TAR/TAR.GZ/GZIP and Extract (ZIP/7Z/TAR/TAR.GZ/GZIP) all real (native Rust `zip`/`tar`/`flate2`/`sevenz-rust`, via `invoke()`), reusing the shared job-control (progress/cancel). 34 Rust tests pass (12 new archive tests); typecheck/lint/build clean. RAR extraction reports a clear "not supported yet" error._
 
 ---
 
@@ -151,7 +151,24 @@ drop-suggestions update automatically — no shell changes.
     (cancel registry + `emit_progress(channel,…)`); PDF + image engines both
     delegate to it. Frontend: `src/features/images/{pages,components,lib}/*` +
     `src/services/image/image-service.ts` (`image:progress` / `image_cancel`).
-- Phase 2b — Compression (archives) engine: ZIP/7Z/TAR/GZIP create + extract.
+- **Phase 2b — Compression (archives) engine ✅ COMPLETE** (native Rust
+  `zip` 8 + `tar` + `flate2` + `sevenz-rust`).
+  - **Create ZIP ✅** `archive_create` (format `zip`) — deflate, level 0–9;
+    recursively walks folders, deterministic (sorted) entry order.
+  - **Create 7Z ✅** (format `7z`) — LZMA2 via `sevenz-rust`; per-file entries.
+  - **Create TAR / TAR.GZ / GZIP ✅** (formats `tar` / `targz` / `gz`) — gzip
+    level 0–9; `gz` enforces a single input file (use TAR.GZ for many).
+  - **Extract ✅** `archive_extract` — detects format by extension
+    (`.zip`/`.7z`/`.tar`/`.tar.gz`/`.tgz`/`.gz`); path-traversal safe
+    (`enclosed_name` / `unpack_in`). RAR → clear "not supported yet" error.
+  - Rust: `src-tauri/src/archive/{create,extract,commands,mod}.rs` (12 tests:
+    round-trips per format + guards). Shared job-control (`archive:progress`,
+    `archive_cancel`). Frontend: `src/features/compression/{pages,components,
+    lib}/*` + `src/services/archive/archive-service.ts`. `ArchiveBuilder`
+    (format/level pickers) + `FileStager` (generic multi/single stager).
+    All 4 compression tool descriptors are now `status: "available"`.
+  - NOTE: extraction supports deflate/stored ZIP (bzip2/zstd ZIP members and
+    RAR are future enhancements — would add C-backed deps).
 - Phase 3 — Conversion & Documents.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
@@ -179,6 +196,21 @@ drop-suggestions update automatically — no shell changes.
   else a directory picker). Progress is per-file (done/total = file index).
 - Shared UI: `ImageStager` (dropzone + list, optional single/reorder),
   `FormatPicker`, `QualitySlider`.
+
+### Archive engine conventions (Phase 2b)
+- Mirrors the PDF/image engines: pure algorithms in `archive/create.rs` +
+  `archive/extract.rs` (Tauri-free, `on_progress`/`should_cancel` closures) with
+  `#[tauri::command]` wrappers in `archive/commands.rs` on `spawn_blocking`.
+- Progress channel is `archive:progress`; cancellation via `archive_cancel`
+  (shared registry in `jobs.rs`). Create is cancellable per entry and removes
+  the partial output on failure/cancel; 7z extraction cancels only pre-start
+  (the crate extracts in one call).
+- `archive_create(inputs, output, format, level?)` → `ArchiveResult`
+  (path + input/output bytes + entryCount). `archive_extract(input, outputDir)`
+  → extracted file paths (format detected from the input extension).
+- Frontend: `ArchiveBuilder` (format + level button-group pickers, save dialog)
+  drives the three create pages; `ExtractArchivePage` uses a single-file
+  `FileStager` (accepts `archive` kind) + `resolveOutputDir`.
 
 ## 9. Decisions / conventions
 
