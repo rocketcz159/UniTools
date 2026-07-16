@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-16 — Rust/Tauri toolchain installed & verified (cargo build + cargo tauri dev OK); Phase 1 started: PDF Merge implemented for real (native Rust + invoke)._
+_Last updated: 2026-07-16 — Rust/Tauri toolchain installed & verified; Phase 1 PDF engine COMPLETE: Merge, Split, Rotate, Organize, Compress all real (native Rust + invoke), unit-tested (15 Rust tests) and committed._
 
 ---
 
@@ -112,13 +112,26 @@ drop-suggestions update automatically — no shell changes.
 
 ## 8. Roadmap (next up)
 
-- **Phase 1 — PDF engine (IN PROGRESS)**. Order: Merge ✅ → Split → Rotate →
-  Organize → Compress. Each is real (native Rust via `invoke()`), tested and
-  committed before the next. No mock Rust.
+- **Phase 1 — PDF engine ✅ COMPLETE**. All real (native Rust via `invoke()`),
+  unit-tested and committed one-by-one. No mock Rust.
   - **Merge ✅** `pdf_merge` (lopdf) — renumber + rebuild single catalog/page
-    tree, first-file metadata preserved, per-file progress, cancellable. Rust
-    unit tests in `src-tauri/src/pdf/merge.rs`. Frontend: `MergePdfPage` +
-    `src/services/pdf/pdf-service.ts`.
+    tree, first-file metadata preserved, per-file progress, cancellable.
+  - **Split ✅** `pdf_split` — one file per range (or every page); clone +
+    delete-pages + prune per range. `parsePageRanges` helper.
+  - **Rotate ✅** `pdf_rotate` — adjusts `/Rotate` on all/selected pages, any
+    90° multiple (negatives normalised). Shared `expand_pages` helper.
+  - **Organize ✅** `pdf_organize` — delete/extract/rearrange via one ordered
+    keep-list; reparents + reorders under a flat page tree, prunes. Uses
+    `pdf_page_count` to prefill order.
+  - **Compress ✅** `pdf_compress` — lossless optimisation (stream
+    (re)compression, prune, drop empty streams, id compaction) at Low/Medium/
+    High; never grows the file; returns real byte savings. NOTE: image
+    downsampling (lossy) is a future enhancement (needs the `image` feature).
+  - Rust: `src-tauri/src/pdf/{merge,split,rotate,organize,compress,info}.rs`
+    (pure algorithms + tests) + `commands.rs` + `mod.rs`. 15 unit tests pass.
+    Frontend: `src/features/pdf/pages/*` + `src/services/pdf/pdf-service.ts`.
+    All PDF tool descriptors are `status: "available"` (extract/watermark/
+    protect/unlock/ocr still `planned`).
 - Phase 2 — Images & Compression engines.
 - Phase 3 — Conversion & Documents.
 - Phase 4 — Real translation backends (secure keys in Rust).

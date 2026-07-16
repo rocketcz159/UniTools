@@ -37,6 +37,7 @@ pub fn run() {
             pdf::commands::pdf_split,
             pdf::commands::pdf_rotate,
             pdf::commands::pdf_organize,
+            pdf::commands::pdf_compress,
             pdf::commands::pdf_page_count,
             pdf::commands::pdf_cancel
         ])

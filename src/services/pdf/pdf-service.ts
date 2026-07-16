@@ -195,6 +195,36 @@ export function parsePageOrder(expression: string): number[] {
     });
 }
 
+export type CompressLevel = "low" | "medium" | "high";
+
+/** Byte sizes reported by a compression run. */
+export interface CompressResult {
+  inputBytes: number;
+  outputBytes: number;
+}
+
+export interface CompressPdfParams {
+  /** Absolute path of the PDF to optimise. */
+  input: string;
+  /** Absolute destination path for the optimised document. */
+  output: string;
+  level: CompressLevel;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Losslessly optimises a PDF, returning the achieved byte sizes. */
+export function compressPdf(params: CompressPdfParams): Promise<CompressResult> {
+  return runPdfCommand<CompressResult>({
+    command: "pdf_compress",
+    args: { input: params.input, output: params.output, level: params.level },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 /** Returns the number of pages in a PDF (desktop only). */
 export async function pdfPageCount(input: string): Promise<number> {
   if (!isTauriRuntime()) {

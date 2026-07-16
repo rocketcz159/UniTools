@@ -17,6 +17,7 @@ const MergePdfPage = lazy(() => import("./pages/MergePdfPage"));
 const SplitPdfPage = lazy(() => import("./pages/SplitPdfPage"));
 const RotatePdfPage = lazy(() => import("./pages/RotatePdfPage"));
 const OrganizePdfPage = lazy(() => import("./pages/OrganizePdfPage"));
+const CompressPdfPage = lazy(() => import("./pages/CompressPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -55,7 +56,8 @@ const tools: ToolDescriptor[] = [
     accepts: ["pdf"],
     keywords: ["shrink", "optimize", "zmenšit"],
     featured: true,
-    status: "planned",
+    status: "available",
+    component: CompressPdfPage,
   },
   {
     id: "pdf.rotate",

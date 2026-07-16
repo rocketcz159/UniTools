@@ -7,6 +7,7 @@
 //! free of Tauri types makes them unit-testable without a running app.
 
 pub mod commands;
+mod compress;
 mod info;
 mod merge;
 mod organize;
@@ -18,6 +19,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+pub use compress::{compress_document, CompressLevel, CompressResult};
 pub use info::count_pages;
 pub use merge::merge_documents;
 pub use organize::organize_document;
