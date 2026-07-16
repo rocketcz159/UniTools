@@ -36,6 +36,8 @@ pub fn run() {
             pdf::commands::pdf_merge,
             pdf::commands::pdf_split,
             pdf::commands::pdf_rotate,
+            pdf::commands::pdf_organize,
+            pdf::commands::pdf_page_count,
             pdf::commands::pdf_cancel
         ])
         .run(tauri::generate_context!())

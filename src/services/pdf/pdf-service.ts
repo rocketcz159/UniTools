@@ -172,3 +172,60 @@ export function rotatePdf(params: RotatePdfParams): Promise<string> {
     signal: params.signal,
   });
 }
+
+/**
+ * Parses a page-order expression like `"3, 1, 4"` into an ordered list of
+ * 1-based page numbers. Duplicates and out-of-range values are rejected by the
+ * backend against the document's real page count.
+ */
+export function parsePageOrder(expression: string): number[] {
+  return expression
+    .split(",")
+    .map((token) => token.trim())
+    .filter(Boolean)
+    .map((token) => {
+      if (!/^\d+$/.test(token)) {
+        throw new Error(`Invalid page number: "${token}".`);
+      }
+      const page = Number(token);
+      if (page < 1) {
+        throw new Error(`Invalid page number: "${token}".`);
+      }
+      return page;
+    });
+}
+
+/** Returns the number of pages in a PDF (desktop only). */
+export async function pdfPageCount(input: string): Promise<number> {
+  if (!isTauriRuntime()) {
+    throw new Error("PDF operations are only available in the desktop app.");
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<number>("pdf_page_count", { input });
+}
+
+export interface OrganizePdfParams {
+  /** Absolute path of the PDF to organise. */
+  input: string;
+  /** Absolute destination path for the organised document. */
+  output: string;
+  /** Ordered 1-based page numbers to keep (covers delete/extract/rearrange). */
+  order: number[];
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Rewrites a PDF keeping only `order` (in that order), returning the output
+ * path. A subset deletes/extracts pages; a permutation rearranges them.
+ */
+export function organizePdf(params: OrganizePdfParams): Promise<string> {
+  return runPdfCommand<string>({
+    command: "pdf_organize",
+    args: { input: params.input, output: params.output, order: params.order },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}

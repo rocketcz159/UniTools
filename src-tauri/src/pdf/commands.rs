@@ -7,8 +7,8 @@
 use tauri::AppHandle;
 
 use super::{
-    clear_cancel, emit_progress, is_cancelled, merge_documents, request_cancel, rotate_document,
-    split_document, PageRange,
+    clear_cancel, count_pages, emit_progress, is_cancelled, merge_documents, organize_document,
+    request_cancel, rotate_document, split_document, PageRange,
 };
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
@@ -99,6 +99,44 @@ pub async fn pdf_rotate(
 
     clear_cancel(&job_id);
     outcome.map(|()| result_path)
+}
+
+/// Keeps only the pages in `order` (in that order), covering delete, extract and
+/// rearrange, and writes the result to `output`.
+#[tauri::command]
+pub async fn pdf_organize(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    order: Vec<u32>,
+) -> Result<String, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let result_path = output.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        organize_document(
+            &input,
+            &output,
+            &order,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome.map(|()| result_path)
+}
+
+/// Returns the number of pages in a PDF (used to drive page-selection UIs).
+#[tauri::command]
+pub async fn pdf_page_count(input: String) -> Result<u32, String> {
+    tauri::async_runtime::spawn_blocking(move || count_pages(&input))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 /// Requests cancellation of an in-flight PDF job.

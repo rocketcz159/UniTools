@@ -16,6 +16,7 @@ import type { Plugin, ToolDescriptor } from "@/types";
 const MergePdfPage = lazy(() => import("./pages/MergePdfPage"));
 const SplitPdfPage = lazy(() => import("./pages/SplitPdfPage"));
 const RotatePdfPage = lazy(() => import("./pages/RotatePdfPage"));
+const OrganizePdfPage = lazy(() => import("./pages/OrganizePdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -76,8 +77,9 @@ const tools: ToolDescriptor[] = [
     icon: Trash2,
     route: "/pdf/organize",
     accepts: ["pdf"],
-    keywords: ["delete", "extract", "rearrange"],
-    status: "planned",
+    keywords: ["delete", "extract", "rearrange", "reorder"],
+    status: "available",
+    component: OrganizePdfPage,
   },
   {
     id: "pdf.extract",
