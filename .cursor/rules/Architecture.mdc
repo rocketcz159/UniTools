@@ -15,29 +15,33 @@ Tech stack:
 - TailwindCSS
 - shadcn/ui
 
-Architecture:
+Architecture (feature-based, grouped by category):
 
 src/
-    app/
-    components/
-    features/
-        merge/
-        split/
-        compress/
-        convert/
-        translate/
-        organize/
-        watermark/
-        protect/
+    app/          # bootstrap, providers, router, navigation
+    core/         # plugin registry, DI container, event bus
+    components/   # ui/ (shadcn) + common/ (shared widgets)
+    features/     # one folder per CATEGORY, each with plugin.ts (+ pages/)
+        pdf/
+        images/
+        documents/
+        translation/
+        compression/
+        conversion/
+    providers/    # translation/ + ai/ (provider pattern, swappable backends)
+    services/     # platform bridge, file, queue/runJob, tool suggestions
+    store/        # zustand stores
     hooks/
-    services/
-    utils/
-    lib/
-    types/
+    layouts/      # AppLayout, Sidebar, Topbar
+    pages/        # Dashboard, Category, ToolScreen, Settings, About, History
+    lib/          # cn() and low-level helpers
+    types/        # shared domain models
 
 Rules:
 
-Every feature lives inside features/.
+Every feature lives inside features/, grouped by category (pdf, images, …).
+Individual operations (merge, split, compress, …) are registered as tools
+(ToolDescriptor) by that category's plugin — NOT as separate top-level folders.
 
 Business logic NEVER belongs inside UI components.
 

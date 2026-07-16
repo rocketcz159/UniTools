@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-16 — Phase 0 (Foundation) complete._
+_Last updated: 2026-07-16 — Phase 0 complete; migrated to React 19; stack/structure discrepancies resolved._
 
 ---
 
@@ -23,7 +23,7 @@ foundation.
 ## 2. Tech stack
 
 - **Shell:** Tauri v2 (Rust backend) — small/fast/secure; Rust for CPU-heavy work.
-- **UI:** React 18 + TypeScript, Vite 5.
+- **UI:** React 19 + TypeScript, Vite 5.
 - **Styling:** Tailwind CSS 3.4 + shadcn/ui (Radix primitives, hand-owned).
 - **Animation:** Framer Motion. **Routing:** React Router 6.
 - **State:** Zustand (+persist). **Async:** TanStack Query.
@@ -135,15 +135,15 @@ in Rust via `#[tauri::command]` returning `Result<T,String>`, frontend uses
 avoid `any`; commit after each feature (feat/fix/refactor/style/docs), never
 commit broken code.
 
-**Two divergences to resolve with the user (do NOT silently change):**
+**Resolved (2026-07-16, per user decision):**
 
-1. **React version** — `Architecture.mdc` specifies **React 19**; the scaffold
-   currently uses **React 18.3.1** (chosen for ecosystem safety while building
-   blind). Migration to 19 is straightforward if desired.
-2. **Feature folder granularity** — `Architecture.mdc` lists features per
-   *operation* (`features/{merge,split,compress,convert,translate,organize,
-   watermark,protect}`); the scaffold uses features per *category*
-   (`features/{pdf,images,documents,translation,compression,conversion}`) which
-   scales better across ~35 tools. Both are feature-based; confirm preference.
+1. **React version** → migrated to **React 19** (react/react-dom 19.2.x,
+   @types/react 19.x). Typecheck + build verified. `Architecture.mdc` already
+   said 19, so now aligned.
+2. **Feature folder granularity** → keep features per *category*
+   (`features/{pdf,images,documents,translation,compression,conversion}`) with
+   operations registered as `ToolDescriptor`s by each plugin. `Architecture.mdc`
+   was updated to document this convention.
 
-Also: `src-tauri/icons/` only has two Android XML stubs (no desktop PNG/ICO yet).
+Note: `src-tauri/icons/` only has two Android XML stubs (no desktop PNG/ICO yet)
+→ run `npm run tauri icon <logo.png>` before the first Tauri build.
