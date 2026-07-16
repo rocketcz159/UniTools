@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 3 STARTED (Conversion): PDF → Text/Markdown/HTML (`convert.pdf-to-text`) is real — native Rust `pdf_to_text` extracts the text layer page-by-page (lopdf `extract_text`) and writes TXT / Markdown (page headings) / HTML (escaped, per-page sections), reusing the shared PDF job-control (`pdf:progress`/`pdf_cancel`). 38 Rust tests pass (4 new); typecheck/lint/build clean. Text-only (scanned/image PDFs need OCR, still planned)._
+_Last updated: 2026-07-17 — Phase 3 IN PROGRESS (Conversion + Documents): (1) PDF → Text/Markdown/HTML (`convert.pdf-to-text`) via native Rust `pdf_to_text` (lopdf `extract_text`, page-by-page). (2) CSV ⇄ JSON (`doc.csv`) via a new native `documents` engine (`csv` crate + `serde_json`): CSV→JSON emits an array of string-valued objects; JSON→CSV unions keys into columns, missing cells empty, non-strings serialised compactly. New `documents:progress`/`doc_cancel` channel (shared job-control). 43 Rust tests pass (5 new documents); typecheck/lint/build clean._
 
 ---
 
@@ -178,8 +178,18 @@ drop-suggestions update automatically — no shell changes.
     `src/features/conversion/pages/PdfToTextPage.tsx` (format picker) +
     `pdfToText()` in `pdf-service.ts`. Descriptor `convert.pdf-to-text` is now
     `available`. Text-only — scanned PDFs need OCR (future).
+  - **CSV ⇄ JSON ✅** `doc.csv` — first tool of a new native `documents` engine
+    (`src-tauri/src/documents/`): pure `csv_to_json_file` / `json_to_csv_file`
+    (`csv` crate + `serde_json`, per-record progress + cancel). CSV→JSON =
+    array of string-valued objects (lossless); JSON→CSV = union of keys as
+    columns (first-seen order), missing cells empty, non-string values compact
+    JSON. Rust: `documents/{csv_json,commands,mod}.rs` (5 tests, channel
+    `documents:progress` / `doc_cancel`). Frontend:
+    `src/features/documents/pages/CsvJsonPage.tsx` (direction toggle) +
+    `src/services/documents/documents-service.ts`. Descriptor now `available`.
   - Remaining conversion/documents tools still `planned` (Word/Excel/PPT need
-    Office format libs; PDF→image needs a rasteriser).
+    Office format libs; PDF→image needs a rasteriser; Markdown⇄HTML, text tools,
+    CSV↔XML are good next candidates).
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.
@@ -221,6 +231,15 @@ drop-suggestions update automatically — no shell changes.
 - Frontend: `ArchiveBuilder` (format + level button-group pickers, save dialog)
   drives the three create pages; `ExtractArchivePage` uses a single-file
   `FileStager` (accepts `archive` kind) + `resolveOutputDir`.
+
+### Documents engine conventions (Phase 3)
+- Mirrors the other engines: pure algorithms in `documents/csv_json.rs`
+  (Tauri-free, `on_progress`/`should_cancel` closures) with `#[tauri::command]`
+  wrappers in `documents/commands.rs` on `spawn_blocking`. Progress channel is
+  `documents:progress`; cancellation via `doc_cancel` (shared registry).
+- Path-based single-file conversions returning `ConvertResult`
+  (`output` + `recordCount`). Frontend calls go through
+  `src/services/documents/documents-service.ts`.
 
 ## 9. Decisions / conventions
 

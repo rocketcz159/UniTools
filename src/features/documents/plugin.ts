@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import {
   Combine,
   Scissors,
@@ -7,6 +8,8 @@ import {
   FileText,
 } from "lucide-react";
 import type { Plugin, ToolDescriptor } from "@/types";
+
+const CsvJsonPage = lazy(() => import("./pages/CsvJsonPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -42,13 +45,14 @@ const tools: ToolDescriptor[] = [
   {
     id: "doc.csv",
     title: "CSV ⇄ JSON",
-    description: "Convert between CSV, JSON, XML.",
+    description: "Convert CSV to JSON and back.",
     category: "documents",
     icon: FileJson,
     route: "/documents/csv",
     accepts: ["spreadsheet", "text"],
-    keywords: ["json", "xml", "csv"],
-    status: "planned",
+    keywords: ["json", "csv", "convert"],
+    status: "available",
+    component: CsvJsonPage,
   },
   {
     id: "doc.markdown",

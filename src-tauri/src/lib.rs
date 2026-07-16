@@ -7,6 +7,7 @@
 //! responsive and the binaries small.
 
 mod archive;
+mod documents;
 mod imaging;
 mod jobs;
 mod pdf;
@@ -54,7 +55,10 @@ pub fn run() {
             imaging::commands::image_cancel,
             archive::commands::archive_create,
             archive::commands::archive_extract,
-            archive::commands::archive_cancel
+            archive::commands::archive_cancel,
+            documents::commands::doc_csv_to_json,
+            documents::commands::doc_json_to_csv,
+            documents::commands::doc_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UniTools application");
