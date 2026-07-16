@@ -260,6 +260,37 @@ export function pdfToText(params: PdfToTextParams): Promise<ExtractTextResult> {
   });
 }
 
+/** Counts reported by a PDF → Word conversion run. */
+export interface WordResult {
+  /** Absolute path of the written .docx file. */
+  output: string;
+  /** Number of pages processed. */
+  pageCount: number;
+  /** Total text characters written. */
+  charCount: number;
+}
+
+export interface PdfToWordParams {
+  /** Absolute path of the PDF to read. */
+  input: string;
+  /** Absolute destination path for the .docx file. */
+  output: string;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Extracts a PDF's text layer into a Word (.docx) document (desktop only). */
+export function pdfToWord(params: PdfToWordParams): Promise<WordResult> {
+  return runPdfCommand<WordResult>({
+    command: "pdf_to_word",
+    args: { input: params.input, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 /** Returns the number of pages in a PDF (desktop only). */
 export async function pdfPageCount(input: string): Promise<number> {
   if (!isTauriRuntime()) {

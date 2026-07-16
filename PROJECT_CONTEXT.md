@@ -171,6 +171,16 @@ drop-suggestions update automatically — no shell changes.
     RAR are future enhancements — would add C-backed deps).
 - **Phase 3 — Conversion & Documents 🚧 IN PROGRESS** (pure-Rust tools done;
   Office/rasterisation tools deferred pending a dependency decision).
+  - **PDF → Word ✅** `convert.pdf-to-word` — extends the PDF engine
+    (`pdf/to_word.rs`, command `pdf_to_word`, `WordResult { output, pageCount,
+    charCount }`). **Text-only**: extracts the text layer page-by-page (lopdf
+    `extract_text`) and writes an editable `.docx` via `docx-rs` — a bold
+    "Page N" heading + one paragraph per non-empty line, pages separated by page
+    breaks. No layout/images (scanned PDFs need OCR). Per-page progress + cancel
+    on the shared `pdf:progress` / `pdf_cancel` channel. Frontend:
+    `features/conversion/pages/PdfToWordPage.tsx` + `pdfToWord()` in
+    `pdf-service.ts`. Descriptor now `available`. 3 tests (docx = ZIP, asserts
+    `PK` magic bytes).
   - **PDF → Text/Markdown/HTML ✅** `pdf_to_text` — extends the PDF engine:
     pure `extract_text_document` (lopdf `extract_text` per page → TXT / Markdown
     with `## Page N` headings / standalone HTML doc with escaped per-page

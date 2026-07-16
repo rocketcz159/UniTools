@@ -9,19 +9,21 @@ import {
 import type { Plugin, ToolDescriptor } from "@/types";
 
 const PdfToTextPage = lazy(() => import("./pages/PdfToTextPage"));
+const PdfToWordPage = lazy(() => import("./pages/PdfToWordPage"));
 
 const tools: ToolDescriptor[] = [
   {
     id: "convert.pdf-to-word",
     title: "PDF to Word",
-    description: "Convert PDF into an editable .docx.",
+    description: "Extract text into an editable .docx.",
     category: "conversion",
     icon: FileType2,
     route: "/conversion/pdf-to-word",
     accepts: ["pdf"],
     keywords: ["docx", "word"],
     featured: true,
-    status: "planned",
+    status: "available",
+    component: PdfToWordPage,
   },
   {
     id: "convert.word-to-pdf",
