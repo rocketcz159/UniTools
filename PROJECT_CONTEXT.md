@@ -234,7 +234,8 @@ drop-suggestions update automatically — no shell changes.
     rowCount }`; 5 tests, per-file progress + cancel). Frontend:
     `features/documents/pages/ExcelMergePage.tsx` (multi-file `FileStager`,
     restricts to xlsx/xls/ods) + `mergeExcel()`; command `doc_excel_merge`.
-    Documents now expose 8 tools (6 available; Word merge/split still `planned`).
+    Documents now expose 7 tools (5 available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML,
+    Text tools, Excel merge; Word merge/split still `planned`).
   - **Deferred (need a dependency/scope decision):** Word→PDF, PDF→Excel,
     PDF→PPT and Word merge/split (full layout engine or complex Office-format
     manipulation, low fidelity); PDF→image needs a native PDF rasteriser (e.g.
