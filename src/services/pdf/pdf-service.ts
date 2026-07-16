@@ -225,6 +225,41 @@ export function compressPdf(params: CompressPdfParams): Promise<CompressResult> 
   });
 }
 
+export type TextFormat = "txt" | "markdown" | "html";
+
+/** Counts reported by a text-extraction run. */
+export interface ExtractTextResult {
+  /** Absolute path of the written file. */
+  output: string;
+  /** Number of pages processed. */
+  pageCount: number;
+  /** Total characters written to the output file. */
+  charCount: number;
+}
+
+export interface PdfToTextParams {
+  /** Absolute path of the PDF to read. */
+  input: string;
+  /** Absolute destination path for the extracted text file. */
+  output: string;
+  /** Output text format. */
+  format: TextFormat;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Extracts a PDF's text layer to a TXT/Markdown/HTML file (desktop only). */
+export function pdfToText(params: PdfToTextParams): Promise<ExtractTextResult> {
+  return runPdfCommand<ExtractTextResult>({
+    command: "pdf_to_text",
+    args: { input: params.input, output: params.output, format: params.format },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 /** Returns the number of pages in a PDF (desktop only). */
 export async function pdfPageCount(input: string): Promise<number> {
   if (!isTauriRuntime()) {

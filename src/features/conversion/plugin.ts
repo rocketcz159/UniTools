@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import {
   FileType2,
   FileSpreadsheet,
@@ -6,6 +7,8 @@ import {
   FileText,
 } from "lucide-react";
 import type { Plugin, ToolDescriptor } from "@/types";
+
+const PdfToTextPage = lazy(() => import("./pages/PdfToTextPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -70,7 +73,8 @@ const tools: ToolDescriptor[] = [
     route: "/conversion/pdf-to-text",
     accepts: ["pdf"],
     keywords: ["txt", "markdown", "html", "rtf"],
-    status: "planned",
+    status: "available",
+    component: PdfToTextPage,
   },
 ];
 

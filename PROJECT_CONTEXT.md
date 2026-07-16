@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 2b COMPRESSION (archives) engine COMPLETE: Create ZIP/7Z/TAR/TAR.GZ/GZIP and Extract (ZIP/7Z/TAR/TAR.GZ/GZIP) all real (native Rust `zip`/`tar`/`flate2`/`sevenz-rust`, via `invoke()`), reusing the shared job-control (progress/cancel). 34 Rust tests pass (12 new archive tests); typecheck/lint/build clean. RAR extraction reports a clear "not supported yet" error._
+_Last updated: 2026-07-17 — Phase 3 STARTED (Conversion): PDF → Text/Markdown/HTML (`convert.pdf-to-text`) is real — native Rust `pdf_to_text` extracts the text layer page-by-page (lopdf `extract_text`) and writes TXT / Markdown (page headings) / HTML (escaped, per-page sections), reusing the shared PDF job-control (`pdf:progress`/`pdf_cancel`). 38 Rust tests pass (4 new); typecheck/lint/build clean. Text-only (scanned/image PDFs need OCR, still planned)._
 
 ---
 
@@ -169,7 +169,17 @@ drop-suggestions update automatically — no shell changes.
     All 4 compression tool descriptors are now `status: "available"`.
   - NOTE: extraction supports deflate/stored ZIP (bzip2/zstd ZIP members and
     RAR are future enhancements — would add C-backed deps).
-- Phase 3 — Conversion & Documents.
+- **Phase 3 — Conversion & Documents 🚧 IN PROGRESS**.
+  - **PDF → Text/Markdown/HTML ✅** `pdf_to_text` — extends the PDF engine:
+    pure `extract_text_document` (lopdf `extract_text` per page → TXT / Markdown
+    with `## Page N` headings / standalone HTML doc with escaped per-page
+    `<section>`s), per-page progress + cancel (removes nothing — writes only at
+    the end). Rust: `src-tauri/src/pdf/extract_text.rs` (4 tests). Frontend:
+    `src/features/conversion/pages/PdfToTextPage.tsx` (format picker) +
+    `pdfToText()` in `pdf-service.ts`. Descriptor `convert.pdf-to-text` is now
+    `available`. Text-only — scanned PDFs need OCR (future).
+  - Remaining conversion/documents tools still `planned` (Word/Excel/PPT need
+    Office format libs; PDF→image needs a rasteriser).
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.

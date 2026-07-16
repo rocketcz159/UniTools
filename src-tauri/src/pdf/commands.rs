@@ -7,9 +7,9 @@
 use tauri::AppHandle;
 
 use super::{
-    clear_cancel, compress_document, count_pages, emit_progress, is_cancelled, merge_documents,
-    organize_document, request_cancel, rotate_document, split_document, CompressLevel,
-    CompressResult, PageRange,
+    clear_cancel, compress_document, count_pages, emit_progress, extract_text_document,
+    is_cancelled, merge_documents, organize_document, request_cancel, rotate_document,
+    split_document, CompressLevel, CompressResult, ExtractTextResult, PageRange, TextFormat,
 };
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
@@ -150,6 +150,35 @@ pub async fn pdf_compress(
             &input,
             &output,
             level,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Extracts the text layer of `input` and writes it to `output` in the given
+/// text `format`, returning the output path and character/page counts.
+#[tauri::command]
+pub async fn pdf_to_text(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    format: TextFormat,
+) -> Result<ExtractTextResult, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        extract_text_document(
+            &input,
+            &output,
+            format,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )
