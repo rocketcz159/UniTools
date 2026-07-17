@@ -213,3 +213,34 @@ export function mergeExcel(params: MergeExcelParams): Promise<MergeResult> {
     signal: params.signal,
   });
 }
+
+/** Counts reported by a Word document merge. */
+export interface WordMergeResult {
+  /** Absolute path of the written .docx. */
+  output: string;
+  /** Number of source documents merged. */
+  documentCount: number;
+  /** Total paragraphs written across all documents. */
+  paragraphCount: number;
+}
+
+export interface MergeWordParams {
+  /** Absolute paths of the .docx files to merge, in order. */
+  inputs: string[];
+  /** Absolute destination path for the merged .docx. */
+  output: string;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Merges every input .docx into one .docx, page-break separated (desktop only). */
+export function mergeWord(params: MergeWordParams): Promise<WordMergeResult> {
+  return runDocumentCommand<WordMergeResult>({
+    command: "doc_word_merge",
+    args: { inputs: params.inputs, output: params.output },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}

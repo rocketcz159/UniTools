@@ -65,6 +65,7 @@ pub fn run() {
             documents::commands::doc_html_to_markdown,
             documents::commands::doc_text_transform,
             documents::commands::doc_excel_merge,
+            documents::commands::doc_word_merge,
             documents::commands::doc_cancel
         ])
         .run(tauri::generate_context!())

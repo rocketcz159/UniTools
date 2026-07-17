@@ -11,6 +11,7 @@ mod csv_xml;
 mod excel_merge;
 mod markdown;
 mod text_tools;
+mod word_merge;
 
 use tauri::AppHandle;
 
@@ -19,6 +20,7 @@ pub use csv_xml::{csv_to_xml_file, xml_to_csv_file};
 pub use excel_merge::{merge_workbooks, MergeResult};
 pub use markdown::{html_to_markdown_file, markdown_to_html_file};
 pub use text_tools::{transform_text_file, TextTransformOptions};
+pub use word_merge::{merge_documents, DocxMergeResult};
 
 /// Outcome of a text-oriented conversion (Markdown/HTML/plain text).
 #[derive(Debug, serde::Serialize)]

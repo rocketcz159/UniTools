@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents), pure-Rust Office tools added (per user decision to accept text/value-level fidelity). New this pass: (1) **PDF → Word** (`convert.pdf-to-word`, PDF engine `pdf/to_word.rs` + `docx-rs`) — text-only .docx, "Page N" headings + paragraphs, page breaks; (2) **Excel merge** (`doc.excel-merge`, `documents/excel_merge.rs` + `calamine`/`rust_xlsxwriter`) — combines every sheet of every input workbook into one .xlsx, value-level (no styles/formulas/charts), sheet names sanitised + de-duped. Earlier this session: Markdown⇄HTML (`doc.markdown`), Text tools (`doc.txt`), CSV⇄XML (`doc.xml`). `FileStager` widget moved to `components/common/` (shared by compression + documents). 67 Rust tests pass (24 new: 4 md + 6 text + 6 csv/xml + 3 pdf→word + 5 excel); typecheck/lint/build clean. Remaining deferred: Word→PDF, PDF→Excel, PDF→PPT, Word merge/split (layout/format complexity) and PDF→Image (needs a C-backed rasteriser) — flagged for a dependency/scope decision._
+_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents), pure-Rust Office tools. New this pass: **Word merge** (`doc.word-merge`, `documents/word_merge.rs`) — concatenates every input `.docx` into one `.docx`, page-break separated. **Text-level** merge (no styles/images/tables): reads each doc's paragraph text from `word/document.xml` via the already-present `zip` + `quick-xml` (no new dependency), re-emits one Word paragraph per source paragraph via `docx-rs`; `<w:br/>`→line break, `<w:tab/>`→tab, empty paragraphs preserved. `.docx` only (legacy `.doc` not readable). `DocxMergeResult { output, documentCount, paragraphCount }`, command `doc_word_merge`, per-file progress + cancel on `documents:progress`/`doc_cancel`. Frontend: `features/documents/pages/WordMergePage.tsx` (multi-file `FileStager`, restricts to .docx) + `mergeWord()`. 72 Rust tests pass (5 new); typecheck/lint/build clean. Earlier this session: PDF→Word, Excel merge, Markdown⇄HTML, Text tools, CSV⇄XML. Remaining deferred: Word→PDF, PDF→Excel, PDF→PPT, Word split (layout/format complexity) and PDF→Image (needs a C-backed rasteriser) — flagged for a dependency/scope decision._
 
 ---
 
@@ -234,10 +234,20 @@ drop-suggestions update automatically — no shell changes.
     rowCount }`; 5 tests, per-file progress + cancel). Frontend:
     `features/documents/pages/ExcelMergePage.tsx` (multi-file `FileStager`,
     restricts to xlsx/xls/ods) + `mergeExcel()`; command `doc_excel_merge`.
-    Documents now expose 7 tools (5 available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML,
-    Text tools, Excel merge; Word merge/split still `planned`).
+  - **Word merge ✅** `doc.word-merge` — `zip` (read `.docx` = ZIP) + `quick-xml`
+    (parse `word/document.xml`) + `docx-rs` (write). Concatenates every input
+    `.docx` into one output `.docx`, separated by page breaks; **text-level**
+    (paragraph text only — styles/images/tables/headers/footers dropped).
+    `<w:t>` runs concatenated per `<w:p>`; `<w:br/>`→line break, `<w:tab/>`→tab;
+    empty paragraphs preserved. `.docx` only (legacy binary `.doc` unreadable).
+    Rust: `documents/word_merge.rs` (`DocxMergeResult { output, documentCount,
+    paragraphCount }`; 5 tests, per-file progress + cancel). Frontend:
+    `features/documents/pages/WordMergePage.tsx` (multi-file `FileStager`,
+    restricts to .docx) + `mergeWord()`; command `doc_word_merge`. Documents now
+    expose 7 tools (6 available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML, Text tools,
+    Excel merge, Word merge; only Word split still `planned`).
   - **Deferred (need a dependency/scope decision):** Word→PDF, PDF→Excel,
-    PDF→PPT and Word merge/split (full layout engine or complex Office-format
+    PDF→PPT and Word split (full layout engine or complex Office-format
     manipulation, low fidelity); PDF→image needs a native PDF rasteriser (e.g.
     pdfium, C-backed). Not pulled in yet — flag to the user before adding.
 - Phase 4 — Real translation backends (secure keys in Rust).

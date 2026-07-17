@@ -15,6 +15,7 @@ const CsvXmlPage = lazy(() => import("./pages/CsvXmlPage"));
 const ExcelMergePage = lazy(() => import("./pages/ExcelMergePage"));
 const MarkdownPage = lazy(() => import("./pages/MarkdownPage"));
 const TextToolsPage = lazy(() => import("./pages/TextToolsPage"));
+const WordMergePage = lazy(() => import("./pages/WordMergePage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -25,7 +26,9 @@ const tools: ToolDescriptor[] = [
     icon: Combine,
     route: "/documents/word-merge",
     accepts: ["document"],
-    status: "planned",
+    keywords: ["word", "docx", "merge", "combine"],
+    status: "available",
+    component: WordMergePage,
   },
   {
     id: "doc.word-split",
