@@ -7,6 +7,7 @@ import { documentPlugin } from "@/features/documents/plugin";
 import { translatePlugin } from "@/features/translation/plugin";
 import { compressPlugin } from "@/features/compression/plugin";
 import { converterPlugin } from "@/features/conversion/plugin";
+import { aiPlugin } from "@/features/ai/plugin";
 
 /**
  * The set of plugins bundled with the app. In a later phase this list can be
@@ -20,6 +21,7 @@ const BUILTIN_PLUGINS = [
   translatePlugin,
   compressPlugin,
   converterPlugin,
+  aiPlugin,
 ];
 
 let bootstrapped: Promise<void> | null = null;

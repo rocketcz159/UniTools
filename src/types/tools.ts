@@ -9,7 +9,8 @@ export type ToolCategory =
   | "documents"
   | "translation"
   | "compression"
-  | "conversion";
+  | "conversion"
+  | "ai";
 
 /**
  * A single user-facing capability (e.g. "Merge PDF"). Tools are contributed

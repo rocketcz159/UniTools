@@ -6,6 +6,7 @@ import {
   Languages,
   Archive,
   Repeat,
+  Sparkles,
   Settings,
   Info,
   type LucideIcon,
@@ -85,6 +86,13 @@ export const NAV_SECTIONS: NavSection[] = [
         route: "/conversion",
         category: "conversion",
       },
+      {
+        id: "ai",
+        label: "AI",
+        icon: Sparkles,
+        route: "/ai",
+        category: "ai",
+      },
     ],
   },
   {
@@ -123,5 +131,9 @@ export const CATEGORY_META: Record<
   conversion: {
     label: "Conversion",
     description: "Convert between PDF, Office formats, images and text.",
+  },
+  ai: {
+    label: "AI",
+    description: "Summaries, chat-over-document and more with your chosen model.",
   },
 };

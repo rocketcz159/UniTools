@@ -19,6 +19,7 @@ const CATEGORIES: ToolCategory[] = [
   "translation",
   "compression",
   "conversion",
+  "ai",
 ];
 
 export function AppRoutes() {

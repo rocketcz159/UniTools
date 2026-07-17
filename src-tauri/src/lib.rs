@@ -6,6 +6,7 @@
 //! TypeScript services layer. Keeping this logic in Rust keeps the UI thread
 //! responsive and the binaries small.
 
+mod ai;
 mod archive;
 mod documents;
 mod imaging;
@@ -76,7 +77,9 @@ pub fn run() {
             documents::commands::doc_word_split,
             documents::commands::doc_cancel,
             translation::commands::translate_text,
-            translation::commands::translate_cancel
+            translation::commands::translate_cancel,
+            ai::commands::ai_summarize,
+            ai::commands::ai_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UniTools application");

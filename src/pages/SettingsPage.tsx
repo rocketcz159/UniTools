@@ -10,6 +10,7 @@ import {
   type UILanguage,
 } from "@/store/settings-store";
 import { translationRegistry } from "@/providers/translation";
+import { aiRegistry } from "@/providers/ai";
 
 function Row({
   title,
@@ -39,6 +40,8 @@ const selectClass =
 export default function SettingsPage() {
   const s = useSettingsStore();
   const providers = translationRegistry.list();
+  const aiProviders = aiRegistry.list();
+  const aiEndpointIsLocal = /127\.0\.0\.1|localhost|\[::1\]/.test(s.aiEndpoint);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -231,9 +234,61 @@ export default function SettingsPage() {
 
           <Row
             title="AI provider"
-            description="Used for summaries, OCR and chat-over-document (coming soon)."
+            description="Used for summaries and document intelligence."
           >
-            <Badge variant="secondary">Not configured</Badge>
+            <select
+              className={selectClass}
+              value={s.aiProviderId}
+              onChange={(e) => {
+                s.setAiProvider(e.target.value);
+                aiRegistry.setActive(e.target.value);
+              }}
+            >
+              {aiProviders.map((p) => (
+                <option key={p.info.id} value={p.info.id}>
+                  {p.info.name}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <Row
+            title="AI endpoint"
+            description="OpenAI, or a local server (e.g. http://127.0.0.1:11434/v1 for Ollama)."
+          >
+            <Input
+              className="w-56"
+              placeholder="https://api.openai.com/v1"
+              value={s.aiEndpoint}
+              onChange={(e) => s.setAiEndpoint(e.target.value)}
+            />
+          </Row>
+          <Row title="AI model" description="e.g. gpt-4o-mini, or a local model name.">
+            <Input
+              className="w-56"
+              placeholder="gpt-4o-mini"
+              value={s.aiModel}
+              onChange={(e) => s.setAiModel(e.target.value)}
+            />
+          </Row>
+          <Row
+            title="AI API key"
+            description={
+              aiEndpointIsLocal
+                ? "Not needed for a local server."
+                : "Kept private — sent only from Rust."
+            }
+          >
+            {aiEndpointIsLocal ? (
+              <Badge variant="secondary">No key needed</Badge>
+            ) : (
+              <Input
+                type="password"
+                className="w-56"
+                placeholder="sk-…"
+                value={s.aiApiKey}
+                onChange={(e) => s.setAiApiKey(e.target.value)}
+              />
+            )}
           </Row>
         </CardContent>
       </Card>

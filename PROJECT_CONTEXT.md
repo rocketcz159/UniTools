@@ -4,7 +4,9 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — **Distribution hardening (works for other users).** (1) **Installer verified**: `npm run tauri build` succeeds and produces `UniTools_0.1.0_x64_en-US.msi` + `UniTools_0.1.0_x64-setup.exe` (desktop icons + `pdfium.dll` bundle correctly). (2) **Zero-setup translation default**: added a free, keyless online backend **MyMemory** (`mymemory`, `translation/backends.rs`) — now the default `translationProviderId`, so a fresh user gets working CS⇄EN with no server/key (online, rate-limited; long paragraphs are auto-split under MyMemory's ~500-byte request limit). Ollama (offline) / DeepL (quality) remain the configurable upgrades. New `MyMemoryProvider` registered first; Settings shows a "no key needed" note. (3) **OCR groundwork for bundling**: `tessdata_fast` **eng + ces** downloaded into `src-tauri/resources/tessdata/` (git-ignored) and `tauri.conf.json` now bundles `resources/tessdata/*`; the runtime resolver already prefers bundled binaries. The portable `tesseract.exe` + its DLLs still must be dropped into `resources/` before a release build (no 7-Zip here to extract the UB-Mannheim installer reliably) — see §5. **111 Rust tests pass** (+3 MyMemory: source inference, byte-bounded splitting); typecheck/lint/build clean._
+_Last updated: 2026-07-17 — **Phase 5 kickoff: AI engine + Summarize tool** (`src-tauri/src/ai/`, new top-level **AI** category). Mirrors the Phase 4 translation engine exactly: **HTTP lives in Rust** (`reqwest` blocking on `spawn_blocking`) via an **OpenAI-compatible** `chat/completions` protocol, so one backend covers hosted **OpenAI** and any local server (**Ollama** `http://127.0.0.1:11434/v1`, LM Studio, …) — keys never touch the webview and local servers dodge CORS. First tool **Summarize** (`ai.summarize`, `available`): long text is chunked on paragraph boundaries (≤8000 chars/chunk) and summarized **map-reduce** (per-chunk summaries → a final combine pass), with per-request progress + cancellation on channel `ai:progress` (`ai_summarize`/`ai_cancel`). Length (short/medium/long) + output-language (auto/cs/en) controls. Tauri-free orchestration in `ai/summarize.rs`, backend in `ai/backends.rs`. Frontend: `services/ai/ai-service.ts` (invoke + progress bridge); AI provider pattern filled in — `OpenAIProvider` (`providers/ai/providers/`, reads live settings; `isConfigured()` = model set AND (API key OR local endpoint)) + `bootstrapAiProviders()`; new settings `aiEndpoint`/`aiModel`/`aiApiKey` (default `https://api.openai.com/v1` + `gpt-4o-mini`, `aiProviderId="openai"`) with a Settings → AI section (endpoint/model/key rows; key hidden for local endpoints). New **AI** `ToolCategory` (sidebar/nav/router/CATEGORY_META, dashboard card auto-derived); `features/ai/plugin.ts` registers Summarize (available) + Chat-over-document & Extract-tables (`planned`). **119 Rust tests pass** (+8 AI: chunk split/keep-whole, empty-input + cancel guards, length/language/prompt mapping — all network-free); typecheck/build/lint clean. Next: wire Chat-over-document (reuse `chat_completion`) then table extraction / OCR-via-AI._
+
+_Earlier 2026-07-17 — **Distribution hardening (works for other users).** (1) **Installer verified**: `npm run tauri build` succeeds and produces `UniTools_0.1.0_x64_en-US.msi` + `UniTools_0.1.0_x64-setup.exe` (desktop icons + `pdfium.dll` bundle correctly). (2) **Zero-setup translation default**: added a free, keyless online backend **MyMemory** (`mymemory`, `translation/backends.rs`) — now the default `translationProviderId`, so a fresh user gets working CS⇄EN with no server/key (online, rate-limited; long paragraphs are auto-split under MyMemory's ~500-byte request limit). Ollama (offline) / DeepL (quality) remain the configurable upgrades. New `MyMemoryProvider` registered first; Settings shows a "no key needed" note. (3) **OCR groundwork for bundling**: `tessdata_fast` **eng + ces** downloaded into `src-tauri/resources/tessdata/` (git-ignored) and `tauri.conf.json` now bundles `resources/tessdata/*`; the runtime resolver already prefers bundled binaries. The portable `tesseract.exe` + its DLLs still must be dropped into `resources/` before a release build (no 7-Zip here to extract the UB-Mannheim installer reliably) — see §5. **111 Rust tests pass** (+3 MyMemory: source inference, byte-bounded splitting); typecheck/lint/build clean._
 
 _Earlier 2026-07-17 — **Phase 4: real translation backends** (`src-tauri/src/translation/`, first **network engine**). The Translate tool (`translate.text`, now `available`) does real CS⇄EN (+de/fr/es) translation through swappable HTTP backends: **Ollama** (local LLM — free/offline, best Czech quality, preserves markdown/layout; the default), **DeepL** (highest quality, needs an API key — the intended document default) and self-hosted **LibreTranslate**. **HTTP lives in Rust** (`reqwest` 0.12, blocking client on `spawn_blocking`) not the webview — so local `127.0.0.1` servers aren't blocked by CORS, API keys never reach the frontend, and long text is chunked (by blank-line paragraphs) with real per-chunk progress + cancellation. Command `translate_text` / `translate_cancel` (channel `translation:progress`); Tauri-free orchestration in `translation/translate.rs` (chunk→translate→reassemble), backends in `translation/backends.rs` (language-name/DeepL-lang/host mapping). Frontend: `src/services/translation/translation-service.ts` (invoke + progress bridge); the existing provider pattern is now backed by Rust — `OllamaProvider` (new), `DeepLProvider` + `LibreTranslateProvider` rewritten to call the service, all reading **live config from the settings store** (endpoints/model/keys added to `settings-store.ts` + Settings UI, provider-specific rows). `TranslatePage` resolves the active provider reactively from settings. **108 Rust tests pass** (+10 translation: chunk round-trip, cancel, blank/unknown-provider guards, progress, language/host mappings — no network needed); typecheck/lint/build clean. Needs a running Ollama (or LibreTranslate server / DeepL key) — see §5. Next: **Phase 5 AI** (OpenAI for summaries/Q&A/extraction) reuses this HTTP-in-Rust pattern._
 
@@ -66,7 +68,7 @@ splitting, eslint 0 errors, ran dev server + visually checked light & dark):
   consistent `ComingSoon` scaffold. Deep-link routing works.
 
 Tools registered: PDF 10, Images 7, Documents 6, Translation 2, Compression 4,
-Conversion 6.
+Conversion 6, AI 3.
 
 ## 4. Key files & where things live
 
@@ -360,8 +362,22 @@ drop-suggestions update automatically — no shell changes.
   in `settings-store.ts` + Settings UI, reactive provider in `TranslatePage`.
   Deferred: secure OS-keychain storage for keys (currently persisted in settings)
   and `translate.document` (whole-file translation) — still `planned`.
-- Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search) — OpenAI via
-  the same HTTP-in-Rust pattern established in Phase 4.
+- **Phase 5 — AI features 🚧 IN PROGRESS** (`src-tauri/src/ai/`, new top-level
+  **AI** category). OpenAI-compatible HTTP-in-Rust backend (`reqwest`, blocking
+  on `spawn_blocking`) — one `chat/completions` protocol covers hosted OpenAI
+  and local servers (Ollama `…/v1`, LM Studio). Keys stay in Rust; local servers
+  dodge CORS. Chunked with progress + cancellation on channel `ai:progress`.
+  - **Summarize ✅** `ai.summarize` (`ai/summarize.rs`) — map-reduce over
+    paragraph-bounded chunks (≤8000 chars): each chunk summarized, then a final
+    combine pass on multi-chunk input. Length (short/medium/long) + output
+    language (auto/cs/en). Command `ai_summarize`/`ai_cancel`; `summarizeText()`
+    in `services/ai/ai-service.ts`; `OpenAIProvider` (`providers/ai/`) reads live
+    settings. `SummarizePage`. 8 network-free tests.
+  - **Chat over document** `ai.chat` (`planned`) — reuse `chat_completion` with a
+    message array + document context.
+  - **Extract tables** `ai.extract-tables` (`planned`) — structured tables → CSV.
+  - Settings: `aiProviderId` (default `openai`), `aiEndpoint`, `aiModel`,
+    `aiApiKey` + a Settings → AI section (key hidden for local endpoints).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.
 
 ### PDF engine conventions (Phase 1)
