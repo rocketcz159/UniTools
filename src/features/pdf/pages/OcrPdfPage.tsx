@@ -11,11 +11,12 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { ocrPdf, type OcrMode } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
-const MODES: { id: OcrMode; label: string; hint: string }[] = [
-  { id: "pdf", label: "Searchable PDF", hint: "Keeps the page image and adds a selectable text layer." },
-  { id: "text", label: "Plain text", hint: "Extracts the recognised text into a .txt file." },
+const MODES: { id: OcrMode; labelKey: string; hintKey: string }[] = [
+  { id: "pdf", labelKey: "pages.pdf.ocr.searchablePdf", hintKey: "pages.pdf.ocr.searchablePdfHint" },
+  { id: "text", labelKey: "pages.pdf.ocr.plainText", hintKey: "pages.pdf.ocr.plainTextHint" },
 ];
 
 const LANGUAGES: { code: string; label: string }[] = [
@@ -31,6 +32,7 @@ const LANGUAGES: { code: string; label: string }[] = [
  * native Pdfium + Tesseract pipeline. Runs as a tracked, cancellable job.
  */
 export default function OcrPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [mode, setMode] = useState<OcrMode>("pdf");
   const [lang, setLang] = useState("eng");
@@ -58,7 +60,7 @@ export default function OcrPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.ocr",
-      title: `OCR ${file.name}`,
+      title: t("pages.pdf.ocr.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const result = await ocrPdf({
@@ -70,7 +72,7 @@ export default function OcrPdfPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Recognised ${result.pageCount} page${result.pageCount > 1 ? "s" : ""}`);
+        toast.success(t("pages.pdf.ocr.recognised", { count: result.pageCount }));
         return { outputPaths: [result.output] };
       },
     });
@@ -78,15 +80,15 @@ export default function OcrPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a scanned PDF to make searchable" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.ocr.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to OCR."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.ocr.emptyDesc")}
             />
           ) : (
             <>
@@ -99,12 +101,12 @@ export default function OcrPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Output</Label>
+                <Label>{t("pages.pdf.ocr.output")}</Label>
                 <div className="flex gap-2">
                   {MODES.map((option) => (
                     <Button
@@ -113,17 +115,19 @@ export default function OcrPdfPage() {
                       size="sm"
                       onClick={() => setMode(option.id)}
                     >
-                      {option.label}
+                      {t(option.labelKey)}
                     </Button>
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {MODES.find((option) => option.id === mode)?.hint}
+                  {t(
+                    MODES.find((option) => option.id === mode)?.hintKey ?? "",
+                  )}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label>Language</Label>
+                <Label>{t("pages.pdf.ocr.language")}</Label>
                 <div className="flex flex-wrap gap-2">
                   {LANGUAGES.map((option) => (
                     <Button
@@ -137,7 +141,7 @@ export default function OcrPdfPage() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  The matching Tesseract language data must be installed.
+                  {t("pages.pdf.ocr.langHint")}
                 </p>
               </div>
             </>
@@ -149,10 +153,10 @@ export default function OcrPdfPage() {
         <Button onClick={recognise} disabled={!file}>
           <Play className="h-4 w-4" />
           <ScanText className="h-4 w-4" />
-          Run OCR
+          {t("pages.pdf.ocr.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

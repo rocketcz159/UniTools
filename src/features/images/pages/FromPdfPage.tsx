@@ -11,6 +11,7 @@ import { pdfToImages, type RasterFormat } from "@/services/image/image-service";
 import { runJob } from "@/services/queue/run-job";
 import { QualitySlider } from "../components/QualitySlider";
 import { resolveOutputDir } from "../lib/output";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 const FORMATS: { id: RasterFormat; label: string }[] = [
@@ -30,6 +31,7 @@ const RESOLUTIONS: { dpi: number; label: string }[] = [
  * cancellable job.
  */
 export default function FromPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [format, setFormat] = useState<RasterFormat>("png");
   const [dpi, setDpi] = useState(150);
@@ -48,7 +50,10 @@ export default function FromPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "image.from-pdf",
-      title: `Export ${file.name} to ${format.toUpperCase()}`,
+      title: t("pages.image.fromPdf.jobTitle", {
+        name: file.name,
+        format: format.toUpperCase(),
+      }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputs = await pdfToImages({
@@ -61,7 +66,7 @@ export default function FromPdfPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Exported ${outputs.length} page${outputs.length > 1 ? "s" : ""}`);
+        toast.success(t("pages.image.fromPdf.done", { count: outputs.length }));
         return { outputPaths: outputs };
       },
     });
@@ -69,15 +74,15 @@ export default function FromPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to export as images" onFiles={selectFile} />
+      <Dropzone hint={t("pages.image.fromPdf.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to export."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.image.fromPdf.emptyDesc")}
             />
           ) : (
             <>
@@ -90,12 +95,12 @@ export default function FromPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Format</Label>
+                <Label>{t("pages.image.fromPdf.format")}</Label>
                 <div className="flex gap-2">
                   {FORMATS.map((option) => (
                     <Button
@@ -111,7 +116,7 @@ export default function FromPdfPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Resolution</Label>
+                <Label>{t("pages.image.fromPdf.resolution")}</Label>
                 <div className="flex gap-2">
                   {RESOLUTIONS.map((option) => (
                     <Button
@@ -125,7 +130,7 @@ export default function FromPdfPage() {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Higher resolution means sharper, larger images.
+                  {t("pages.image.fromPdf.resolutionHint")}
                 </p>
               </div>
 
@@ -133,7 +138,7 @@ export default function FromPdfPage() {
                 <QualitySlider
                   value={quality}
                   onChange={setQuality}
-                  hint="Higher quality means larger files."
+                  hint={t("pages.image.fromPdf.qualityHint")}
                 />
               ) : null}
             </>
@@ -144,11 +149,10 @@ export default function FromPdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={rasterise} disabled={!file}>
           <Play className="h-4 w-4" />
-          Export pages
+          {t("pages.image.fromPdf.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          One image per page is written to your output folder. Progress appears in
-          the queue.
+          {t("pages.image.fromPdf.outputHint")}
         </p>
       </div>
     </div>

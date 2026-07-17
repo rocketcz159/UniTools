@@ -12,6 +12,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { watermarkPdf } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -19,6 +20,7 @@ import type { ManagedFile } from "@/types";
  * page via the native Rust engine. Runs as a tracked, cancellable job.
  */
 export default function WatermarkPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [text, setText] = useState("CONFIDENTIAL");
   const [opacity, setOpacity] = useState(30);
@@ -32,7 +34,7 @@ export default function WatermarkPdfPage() {
     if (!file) return;
     const trimmed = text.trim();
     if (!trimmed) {
-      toast.error("Enter the watermark text.");
+      toast.error(t("pages.pdf.watermark.enterText"));
       return;
     }
 
@@ -46,7 +48,7 @@ export default function WatermarkPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.watermark",
-      title: `Watermark ${file.name}`,
+      title: t("pages.pdf.watermark.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPath = await watermarkPdf({
@@ -65,15 +67,15 @@ export default function WatermarkPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to watermark" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.watermark.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to watermark."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.watermark.emptyDesc")}
             />
           ) : (
             <>
@@ -86,15 +88,17 @@ export default function WatermarkPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="watermark-text">Watermark text</Label>
+                <Label htmlFor="watermark-text">
+                  {t("pages.pdf.watermark.text")}
+                </Label>
                 <Input
                   id="watermark-text"
-                  placeholder="e.g. CONFIDENTIAL"
+                  placeholder={t("pages.pdf.watermark.textPlaceholder")}
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                 />
@@ -102,7 +106,9 @@ export default function WatermarkPdfPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="watermark-opacity">Opacity</Label>
+                  <Label htmlFor="watermark-opacity">
+                    {t("pages.pdf.watermark.opacity")}
+                  </Label>
                   <span className="text-sm tabular-nums text-muted-foreground">
                     {opacity}%
                   </span>
@@ -117,7 +123,7 @@ export default function WatermarkPdfPage() {
                   className="h-2 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary"
                 />
                 <p className="text-xs text-muted-foreground">
-                  The text is stamped diagonally and centred on every page.
+                  {t("pages.pdf.watermark.opacityHint")}
                 </p>
               </div>
             </>
@@ -129,10 +135,10 @@ export default function WatermarkPdfPage() {
         <Button onClick={watermark} disabled={!file}>
           <Play className="h-4 w-4" />
           <Stamp className="h-4 w-4" />
-          Save watermarked PDF
+          {t("pages.pdf.watermark.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

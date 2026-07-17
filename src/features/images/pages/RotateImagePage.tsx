@@ -11,6 +11,7 @@ import { ImageStager } from "../components/ImageStager";
 import { FormatPicker } from "../components/FormatPicker";
 import { resolveOutputDir } from "../lib/output";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 const ANGLES = [0, 90, 180, 270] as const;
@@ -20,6 +21,7 @@ const ANGLES = [0, 90, 180, 270] as const;
  * vertically, as a batch via the native Rust engine.
  */
 export default function RotateImagePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
   const [angle, setAngle] = useState<number>(90);
   const [flipHorizontal, setFlipHorizontal] = useState(false);
@@ -38,7 +40,7 @@ export default function RotateImagePage() {
 
     await runJob({
       toolId: "image.rotate",
-      title: `Rotate ${files.length} image${files.length > 1 ? "s" : ""}`,
+      title: t("pages.image.rotate.jobTitle", { count: files.length }),
       inputPaths,
       work: async ({ onProgress, signal }) => {
         const outputs = await transformImages({
@@ -51,7 +53,7 @@ export default function RotateImagePage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Transformed ${outputs.length} image${outputs.length > 1 ? "s" : ""}`);
+        toast.success(t("pages.image.rotate.done", { count: outputs.length }));
         return { outputPaths: outputs };
       },
     });
@@ -59,12 +61,16 @@ export default function RotateImagePage() {
 
   return (
     <div className="space-y-4">
-      <ImageStager files={files} onChange={setFiles} hint="Add images to rotate or flip" />
+      <ImageStager
+        files={files}
+        onChange={setFiles}
+        hint={t("pages.image.rotate.dropHint")}
+      />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           <div className="space-y-2">
-            <Label>Rotation</Label>
+            <Label>{t("pages.image.rotate.rotation")}</Label>
             <div className="grid grid-cols-4 gap-2">
               {ANGLES.map((option) => (
                 <button
@@ -94,14 +100,14 @@ export default function RotateImagePage() {
               />
               <Label htmlFor="flip-h" className="flex items-center gap-1.5">
                 <FlipHorizontal className="h-4 w-4" />
-                Flip horizontal
+                {t("pages.image.rotate.flipH")}
               </Label>
             </div>
             <div className="flex items-center gap-3">
               <Switch id="flip-v" checked={flipVertical} onCheckedChange={setFlipVertical} />
               <Label htmlFor="flip-v" className="flex items-center gap-1.5">
                 <FlipVertical className="h-4 w-4" />
-                Flip vertical
+                {t("pages.image.rotate.flipV")}
               </Label>
             </div>
           </div>
@@ -113,10 +119,10 @@ export default function RotateImagePage() {
       <div className="flex items-center gap-2">
         <Button onClick={apply} disabled={files.length === 0 || !hasChange}>
           <Play className="h-4 w-4" />
-          Apply
+          {t("pages.image.rotate.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Files are written to your output folder. Progress appears in the queue.
+          {t("pages.common.outputHint")}
         </p>
       </div>
     </div>

@@ -11,6 +11,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { mergePdf } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -19,6 +20,7 @@ import type { ManagedFile } from "@/types";
  * job (live progress, cancellable) and writes to a user-chosen destination.
  */
 export default function MergePdfPage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
 
   const addFiles = (incoming: ManagedFile[]) => {
@@ -52,7 +54,7 @@ export default function MergePdfPage() {
 
     await runJob({
       toolId: "pdf.merge",
-      title: `Merge ${files.length} PDFs`,
+      title: t("pages.pdf.merge.jobTitle", { count: files.length }),
       inputPaths,
       work: async ({ onProgress, signal }) => {
         const outputPath = await mergePdf({
@@ -69,28 +71,24 @@ export default function MergePdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone
-        hint="Add PDF files to combine"
-        onFiles={addFiles}
-      />
+      <Dropzone hint={t("pages.pdf.merge.dropHint")} onFiles={addFiles} />
 
       <Card>
         <CardContent className="p-4">
           {files.length === 0 ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDFs added yet"
-              description="Drop files above or browse to start building your document."
+              title={t("pages.pdf.merge.emptyTitle")}
+              description={t("pages.pdf.merge.emptyDesc")}
             />
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium">
-                  {files.length} file{files.length > 1 ? "s" : ""} • drag order
-                  top → bottom
+                  {t("pages.pdf.merge.filesOrder", { count: files.length })}
                 </p>
                 <Button variant="ghost" size="sm" onClick={() => setFiles([])}>
-                  Clear
+                  {t("common.clear")}
                 </Button>
               </div>
               <ul className="space-y-2">
@@ -154,10 +152,10 @@ export default function MergePdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={merge} disabled={files.length < 2}>
           <Play className="h-4 w-4" />
-          Merge PDFs
+          {t("pages.pdf.merge.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Add at least two files. Progress appears in the queue.
+          {t("pages.pdf.merge.hint")}
         </p>
       </div>
     </div>

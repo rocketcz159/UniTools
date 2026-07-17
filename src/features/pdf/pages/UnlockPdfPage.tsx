@@ -12,6 +12,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { unlockPdf } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -19,6 +20,7 @@ import type { ManagedFile } from "@/types";
  * native Rust engine. Runs as a tracked, cancellable job.
  */
 export default function UnlockPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [password, setPassword] = useState("");
 
@@ -30,7 +32,7 @@ export default function UnlockPdfPage() {
   const unlock = async () => {
     if (!file) return;
     if (!password) {
-      toast.error("Enter the PDF password.");
+      toast.error(t("pages.pdf.unlock.enterPassword"));
       return;
     }
 
@@ -44,7 +46,7 @@ export default function UnlockPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.unlock",
-      title: `Unlock ${file.name}`,
+      title: t("pages.pdf.unlock.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPath = await unlockPdf({
@@ -62,15 +64,15 @@ export default function UnlockPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a password-protected PDF" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.unlock.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to unlock."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.unlock.emptyDesc")}
             />
           ) : (
             <>
@@ -83,23 +85,24 @@ export default function UnlockPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="unlock-password">Password</Label>
+                <Label htmlFor="unlock-password">
+                  {t("pages.common.password")}
+                </Label>
                 <Input
                   id="unlock-password"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Enter the PDF password"
+                  placeholder={t("pages.pdf.unlock.passwordPlaceholder")}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  The unlocked copy is saved without encryption — anyone will be
-                  able to open it.
+                  {t("pages.pdf.unlock.unlockHint")}
                 </p>
               </div>
             </>
@@ -111,10 +114,10 @@ export default function UnlockPdfPage() {
         <Button onClick={unlock} disabled={!file}>
           <Play className="h-4 w-4" />
           <Unlock className="h-4 w-4" />
-          Save unlocked PDF
+          {t("pages.pdf.unlock.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

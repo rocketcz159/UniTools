@@ -12,6 +12,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { protectPdf } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -19,6 +20,7 @@ import type { ManagedFile } from "@/types";
  * engine so it requires a password to open. Runs as a tracked, cancellable job.
  */
 export default function ProtectPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -31,11 +33,11 @@ export default function ProtectPdfPage() {
   const protect = async () => {
     if (!file) return;
     if (!password) {
-      toast.error("Enter a password.");
+      toast.error(t("pages.pdf.protect.enterPassword"));
       return;
     }
     if (password !== confirm) {
-      toast.error("The passwords do not match.");
+      toast.error(t("pages.pdf.protect.passwordsNoMatch"));
       return;
     }
 
@@ -49,7 +51,7 @@ export default function ProtectPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.protect",
-      title: `Protect ${file.name}`,
+      title: t("pages.pdf.protect.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPath = await protectPdf({
@@ -67,15 +69,15 @@ export default function ProtectPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to protect" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.protect.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to protect."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.protect.emptyDesc")}
             />
           ) : (
             <>
@@ -88,35 +90,38 @@ export default function ProtectPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="protect-password">Password</Label>
+                <Label htmlFor="protect-password">
+                  {t("pages.common.password")}
+                </Label>
                 <Input
                   id="protect-password"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="Enter a password"
+                  placeholder={t("pages.pdf.protect.passwordPlaceholder")}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="protect-confirm">Confirm password</Label>
+                <Label htmlFor="protect-confirm">
+                  {t("pages.pdf.protect.confirm")}
+                </Label>
                 <Input
                   id="protect-confirm"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="Re-enter the password"
+                  placeholder={t("pages.pdf.protect.confirmPlaceholder")}
                   value={confirm}
                   onChange={(event) => setConfirm(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  The password will be required to open the protected PDF. Keep it
-                  safe — it cannot be recovered.
+                  {t("pages.pdf.protect.protectHint")}
                 </p>
               </div>
             </>
@@ -128,10 +133,10 @@ export default function ProtectPdfPage() {
         <Button onClick={protect} disabled={!file}>
           <Play className="h-4 w-4" />
           <Lock className="h-4 w-4" />
-          Save protected PDF
+          {t("pages.pdf.protect.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

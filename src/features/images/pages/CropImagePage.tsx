@@ -10,6 +10,7 @@ import { PLATFORM } from "@/services/platform";
 import { cropImage, imageDimensions, type CropRect } from "@/services/image/image-service";
 import { runJob } from "@/services/queue/run-job";
 import { ImageStager } from "../components/ImageStager";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /** Clamps a parsed integer to `[0, max]`, defaulting to `fallback` when blank. */
@@ -25,6 +26,7 @@ function toPixel(value: string, max: number, fallback: number): number {
  * that the user narrows with the numeric fields.
  */
 export default function CropImagePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [rect, setRect] = useState<CropRect>({ x: 0, y: 0, width: 0, height: 0 });
@@ -44,7 +46,7 @@ export default function CropImagePage() {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          toast.error("Could not read image", {
+          toast.error(t("pages.image.crop.couldNotRead"), {
             description: error instanceof Error ? error.message : undefined,
           });
         }
@@ -52,12 +54,14 @@ export default function CropImagePage() {
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [file, t]);
 
   const crop = async () => {
     if (!file) return;
     if (rect.width === 0 || rect.height === 0) {
-      toast.error("Set a crop area", { description: "Width and height must be greater than zero." });
+      toast.error(t("pages.image.crop.setArea"), {
+        description: t("pages.image.crop.setAreaDesc"),
+      });
       return;
     }
     const platform = container.resolve(PLATFORM);
@@ -71,11 +75,11 @@ export default function CropImagePage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "image.crop",
-      title: `Crop ${file.name}`,
+      title: t("pages.image.crop.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ signal }) => {
         const result = await cropImage({ input: file.path, output, rect, jobId, signal });
-        toast.success("Image cropped");
+        toast.success(t("pages.image.crop.cropped"));
         return { outputPaths: [result] };
       },
     });
@@ -88,14 +92,22 @@ export default function CropImagePage() {
 
   return (
     <div className="space-y-4">
-      <ImageStager files={files} onChange={setFiles} hint="Add an image to crop" single />
+      <ImageStager
+        files={files}
+        onChange={setFiles}
+        hint={t("pages.image.crop.dropHint")}
+        single
+      />
 
       {file ? (
         <Card>
           <CardContent className="space-y-5 p-4">
             {dimensions ? (
               <p className="text-xs text-muted-foreground">
-                Source dimensions: {dimensions.width} × {dimensions.height} px
+                {t("pages.image.crop.sourceDims", {
+                  width: dimensions.width,
+                  height: dimensions.height,
+                })}
               </p>
             ) : null}
 
@@ -109,11 +121,11 @@ export default function CropImagePage() {
                 <Input id="crop-y" inputMode="numeric" value={rect.y} onChange={setField("y")} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="crop-w">Width</Label>
+                <Label htmlFor="crop-w">{t("pages.image.crop.width")}</Label>
                 <Input id="crop-w" inputMode="numeric" value={rect.width} onChange={setField("width")} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="crop-h">Height</Label>
+                <Label htmlFor="crop-h">{t("pages.image.crop.height")}</Label>
                 <Input id="crop-h" inputMode="numeric" value={rect.height} onChange={setField("height")} />
               </div>
             </div>
@@ -124,10 +136,10 @@ export default function CropImagePage() {
       <div className="flex items-center gap-2">
         <Button onClick={crop} disabled={!file}>
           <Play className="h-4 w-4" />
-          Crop
+          {t("pages.image.crop.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

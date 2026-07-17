@@ -17,6 +17,7 @@ import {
   type PageRange,
 } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 type SplitMode = "each" | "ranges";
@@ -27,6 +28,7 @@ type SplitMode = "each" | "ranges";
  * native Rust engine. Runs as a tracked, cancellable job.
  */
 export default function SplitPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [mode, setMode] = useState<SplitMode>("each");
   const [rangeText, setRangeText] = useState("");
@@ -41,13 +43,13 @@ export default function SplitPdfPage() {
     try {
       const ranges = parsePageRanges(rangeText);
       if (ranges.length === 0) {
-        toast.error("Enter at least one page range, e.g. 1-3, 5.");
+        toast.error(t("pages.common.enterRange"));
         return null;
       }
       return ranges;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Invalid page ranges.",
+        error instanceof Error ? error.message : t("pages.common.invalidRanges"),
       );
       return null;
     }
@@ -65,7 +67,7 @@ export default function SplitPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.split",
-      title: `Split ${file.name}`,
+      title: t("pages.pdf.split.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPaths = await splitPdf({
@@ -83,15 +85,15 @@ export default function SplitPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to split" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.split.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to split."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.split.emptyDesc")}
             />
           ) : (
             <>
@@ -104,34 +106,40 @@ export default function SplitPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Split mode</Label>
+                <Label>{t("pages.pdf.split.mode")}</Label>
                 <Tabs
                   value={mode}
                   onValueChange={(value) => setMode(value as SplitMode)}
                 >
                   <TabsList>
-                    <TabsTrigger value="each">Every page</TabsTrigger>
-                    <TabsTrigger value="ranges">Custom ranges</TabsTrigger>
+                    <TabsTrigger value="each">
+                      {t("pages.pdf.split.everyPage")}
+                    </TabsTrigger>
+                    <TabsTrigger value="ranges">
+                      {t("pages.pdf.split.customRanges")}
+                    </TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
 
               {mode === "ranges" && (
                 <div className="space-y-2">
-                  <Label htmlFor="split-ranges">Page ranges</Label>
+                  <Label htmlFor="split-ranges">
+                    {t("pages.common.pageRanges")}
+                  </Label>
                   <Input
                     id="split-ranges"
-                    placeholder="e.g. 1-3, 5, 8-10"
+                    placeholder={t("pages.common.rangePlaceholder")}
                     value={rangeText}
                     onChange={(event) => setRangeText(event.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Each range becomes a separate PDF. Pages are 1-based.
+                    {t("pages.pdf.split.rangeHint")}
                   </p>
                 </div>
               )}
@@ -143,10 +151,10 @@ export default function SplitPdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={split} disabled={!file}>
           <Play className="h-4 w-4" />
-          Split PDF
+          {t("pages.pdf.split.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose an output folder next. Progress appears in the queue.
+          {t("pages.common.folderHint")}
         </p>
       </div>
     </div>

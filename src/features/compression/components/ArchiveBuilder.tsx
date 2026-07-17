@@ -11,6 +11,7 @@ import { createArchive, type ArchiveFormat } from "@/services/archive/archive-se
 import { fileService } from "@/services/file/file-service";
 import { runJob } from "@/services/queue/run-job";
 import { FileStager } from "@/components/common/FileStager";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /** A selectable archive format with its display label and file extension. */
@@ -26,10 +27,10 @@ interface ArchiveBuilderProps {
   defaultFormat: ArchiveFormat;
 }
 
-const LEVELS: { value: number; label: string }[] = [
-  { value: 1, label: "Fast" },
-  { value: 6, label: "Normal" },
-  { value: 9, label: "Maximum" },
+const LEVELS: { value: number; labelKey: string }[] = [
+  { value: 1, labelKey: "pages.compress.levelFast" },
+  { value: 6, labelKey: "pages.compress.levelNormal" },
+  { value: 9, labelKey: "pages.compress.levelMax" },
 ];
 
 /** TAR and 7Z do not expose a deflate level in this engine. */
@@ -43,6 +44,7 @@ function supportsLevel(format: ArchiveFormat): boolean {
  * runs the native engine as a tracked job.
  */
 export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilderProps) {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
   const [format, setFormat] = useState<ArchiveFormat>(defaultFormat);
   const [level, setLevel] = useState(6);
@@ -60,7 +62,7 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
   const create = async () => {
     if (files.length === 0) return;
     if (format === "gz" && files.length !== 1) {
-      toast.error("GZIP compresses a single file. Use TAR.GZ for multiple files.");
+      toast.error(t("pages.compress.gzSingle"));
       return;
     }
 
@@ -76,7 +78,10 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
 
     await runJob({
       toolId,
-      title: `Create ${option.label} (${files.length} file${files.length > 1 ? "s" : ""})`,
+      title: t("pages.compress.jobTitle", {
+        format: option.label,
+        count: files.length,
+      }),
       inputPaths,
       work: async ({ onProgress, signal }) => {
         const result = await createArchive({
@@ -90,9 +95,11 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
         });
         const saved = result.inputBytes - result.outputBytes;
         const ratio = result.inputBytes > 0 ? Math.round((saved / result.inputBytes) * 100) : 0;
+        const size = fileService.formatSize(result.outputBytes);
         toast.success(
-          `Archive created — ${fileService.formatSize(result.outputBytes)}` +
-            (saved > 0 ? ` (${ratio}% smaller)` : ""),
+          saved > 0
+            ? t("pages.compress.createdSmaller", { size, ratio })
+            : t("pages.compress.created", { size }),
         );
         return { outputPaths: [result.path] };
       },
@@ -101,13 +108,17 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
 
   return (
     <div className="space-y-4">
-      <FileStager files={files} onChange={setFiles} hint="Add files to compress" />
+      <FileStager
+        files={files}
+        onChange={setFiles}
+        hint={t("pages.compress.stagerHint")}
+      />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {formats.length > 1 ? (
             <div className="space-y-2">
-              <Label>Format</Label>
+              <Label>{t("pages.compress.format")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {formats.map((entry) => (
                   <button
@@ -130,7 +141,7 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
 
           {supportsLevel(format) ? (
             <div className="space-y-2">
-              <Label>Compression level</Label>
+              <Label>{t("pages.compress.level")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {LEVELS.map((entry) => (
                   <button
@@ -144,7 +155,7 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
                         : "border-border hover:bg-accent",
                     )}
                   >
-                    {entry.label}
+                    {t(entry.labelKey)}
                   </button>
                 ))}
               </div>
@@ -156,10 +167,10 @@ export function ArchiveBuilder({ toolId, formats, defaultFormat }: ArchiveBuilde
       <div className="flex items-center gap-2">
         <Button onClick={create} disabled={files.length === 0}>
           <Play className="h-4 w-4" />
-          Create {option.label}
+          {t("pages.compress.create", { name: option.label })}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You choose where to save. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

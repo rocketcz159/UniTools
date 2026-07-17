@@ -7,6 +7,7 @@ import { container } from "@/core/di/container";
 import { PLATFORM } from "@/services/platform";
 import { mergeExcel } from "@/services/documents/documents-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 const EXCEL_EXTENSIONS = ["xlsx", "xls", "ods"];
@@ -18,12 +19,13 @@ const EXCEL_EXTENSIONS = ["xlsx", "xls", "ods"];
  * screen only stages the workbooks and picks the destination.
  */
 export default function ExcelMergePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
 
   const changeFiles = (incoming: ManagedFile[]) => {
     const excel = incoming.filter((file) => EXCEL_EXTENSIONS.includes(file.extension));
     if (excel.length < incoming.length) {
-      toast.error("Only .xlsx, .xls or .ods workbooks can be merged.");
+      toast.error(t("pages.doc.excel.onlyExcel"));
     }
     setFiles(excel);
   };
@@ -40,7 +42,7 @@ export default function ExcelMergePage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "doc.excel-merge",
-      title: `Merge ${files.length} workbook(s)`,
+      title: t("pages.doc.excel.jobTitle", { count: files.length }),
       inputPaths: files.map((file) => file.path),
       work: async ({ onProgress, signal }) => {
         const result = await mergeExcel({
@@ -50,8 +52,10 @@ export default function ExcelMergePage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Merged ${result.sheetCount} sheet(s)`, {
-          description: `${result.rowCount.toLocaleString()} rows written to one workbook.`,
+        toast.success(t("pages.doc.excel.done", { count: result.sheetCount }), {
+          description: t("pages.doc.excel.doneDesc", {
+            count: result.rowCount.toLocaleString(),
+          }),
         });
         return { output: result, outputPaths: [output] };
       },
@@ -64,24 +68,23 @@ export default function ExcelMergePage() {
         files={files}
         onChange={changeFiles}
         accept={["spreadsheet"]}
-        hint="Add Excel workbooks (.xlsx, .xls, .ods) to merge"
+        hint={t("pages.doc.excel.hint")}
       />
 
       <div className="flex items-center gap-2">
         <Button onClick={merge} disabled={files.length === 0}>
           <Play className="h-4 w-4" />
-          Merge workbooks
+          {t("pages.doc.excel.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Every sheet is copied into one .xlsx. Values only — styles, formulas and
-          charts are not preserved. You'll choose where to save next.
+          {t("pages.doc.excel.note")}
         </p>
       </div>
 
       {files.length > 0 && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Table className="h-3.5 w-3.5" />
-          Sheets keep their names; duplicates get a numeric suffix.
+          {t("pages.doc.excel.tip")}
         </p>
       )}
     </div>

@@ -12,6 +12,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { splitWord } from "@/services/documents/documents-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 const HEADING_LEVELS = [1, 2, 3] as const;
@@ -22,13 +23,14 @@ const HEADING_LEVELS = [1, 2, 3] as const;
  * tables are not preserved. Runs as a tracked, cancellable job.
  */
 export default function WordSplitPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [headingLevel, setHeadingLevel] = useState<number>(1);
 
   const selectFile = (incoming: ManagedFile[]) => {
     const doc = incoming.find((candidate) => candidate.extension === "docx");
     if (!doc) {
-      if (incoming.length > 0) toast.error("Only .docx documents can be split.");
+      if (incoming.length > 0) toast.error(t("pages.doc.wordSplit.onlyDocx"));
       return;
     }
     setFile(doc);
@@ -43,7 +45,7 @@ export default function WordSplitPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "doc.word-split",
-      title: `Split ${file.name}`,
+      title: t("pages.doc.wordSplit.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPaths = await splitWord({
@@ -54,7 +56,7 @@ export default function WordSplitPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Split into ${outputPaths.length} document(s)`);
+        toast.success(t("pages.doc.wordSplit.done", { count: outputPaths.length }));
         return { outputPaths };
       },
     });
@@ -62,15 +64,15 @@ export default function WordSplitPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a Word document (.docx) to split" onFiles={selectFile} />
+      <Dropzone hint={t("pages.doc.wordSplit.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No document selected"
-              description="Drop a .docx above or browse to choose the document to split."
+              title={t("pages.doc.wordSplit.noDoc")}
+              description={t("pages.doc.wordSplit.emptyDesc")}
             />
           ) : (
             <>
@@ -83,12 +85,12 @@ export default function WordSplitPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Split at heading level</Label>
+                <Label>{t("pages.doc.wordSplit.level")}</Label>
                 <Tabs
                   value={String(headingLevel)}
                   onValueChange={(value) => setHeadingLevel(Number(value))}
@@ -96,15 +98,13 @@ export default function WordSplitPage() {
                   <TabsList>
                     {HEADING_LEVELS.map((level) => (
                       <TabsTrigger key={level} value={String(level)}>
-                        Heading {level}
+                        {t("pages.doc.wordSplit.heading", { level })}
                       </TabsTrigger>
                     ))}
                   </TabsList>
                 </Tabs>
                 <p className="text-xs text-muted-foreground">
-                  A new document starts at every heading of the chosen level (or
-                  higher). Content before the first heading becomes its own
-                  section.
+                  {t("pages.doc.wordSplit.levelHint")}
                 </p>
               </div>
             </>
@@ -115,10 +115,10 @@ export default function WordSplitPage() {
       <div className="flex items-center gap-2">
         <Button onClick={split} disabled={!file}>
           <Play className="h-4 w-4" />
-          Split document
+          {t("pages.doc.wordSplit.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose an output folder next. Progress appears in the queue.
+          {t("pages.common.folderHint")}
         </p>
       </div>
     </div>

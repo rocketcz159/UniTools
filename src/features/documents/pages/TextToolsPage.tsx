@@ -14,6 +14,7 @@ import { fileService } from "@/services/file/file-service";
 import { transformText, type LineEnding } from "@/services/documents/documents-service";
 import { runJob } from "@/services/queue/run-job";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 const LINE_ENDINGS: { value: LineEnding; label: string; hint: string }[] = [
@@ -50,6 +51,7 @@ function ToggleRow({ label, description, checked, onCheckedChange, children }: T
  * the file, gathers options and picks the destination.
  */
 export default function TextToolsPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [lineEnding, setLineEnding] = useState<LineEnding>("lf");
   const [trimTrailingWhitespace, setTrimTrailingWhitespace] = useState(true);
@@ -81,7 +83,7 @@ export default function TextToolsPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "doc.txt",
-      title: `Clean up ${file.name}`,
+      title: t("pages.doc.text.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const result = await transformText({
@@ -98,8 +100,10 @@ export default function TextToolsPage() {
             tabsToSpaces: expandTabs ? tabWidth : null,
           },
         });
-        toast.success("Text cleaned up", {
-          description: `${result.charCount.toLocaleString()} characters written.`,
+        toast.success(t("pages.doc.text.done"), {
+          description: t("pages.doc.charsWritten", {
+            count: result.charCount.toLocaleString(),
+          }),
         });
         return { output: result, outputPaths: [output] };
       },
@@ -108,15 +112,15 @@ export default function TextToolsPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a text file to clean up" onFiles={selectFile} />
+      <Dropzone hint={t("pages.doc.text.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No file selected"
-              description="Drop a text file above or browse to choose one."
+              title={t("pages.doc.noFile")}
+              description={t("pages.doc.text.emptyDesc")}
             />
           ) : (
             <>
@@ -129,12 +133,12 @@ export default function TextToolsPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Line endings</Label>
+                <Label>{t("pages.doc.text.lineEndings")}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {LINE_ENDINGS.map((option) => (
                     <button
@@ -157,26 +161,26 @@ export default function TextToolsPage() {
 
               <div className="space-y-2">
                 <ToggleRow
-                  label="Trim trailing whitespace"
-                  description="Remove spaces and tabs at the end of each line."
+                  label={t("pages.doc.text.trimTitle")}
+                  description={t("pages.doc.text.trimDesc")}
                   checked={trimTrailingWhitespace}
                   onCheckedChange={setTrimTrailingWhitespace}
                 />
                 <ToggleRow
-                  label="Ensure final newline"
-                  description="Guarantee the file ends with a single newline."
+                  label={t("pages.doc.text.finalNewlineTitle")}
+                  description={t("pages.doc.text.finalNewlineDesc")}
                   checked={ensureFinalNewline}
                   onCheckedChange={setEnsureFinalNewline}
                 />
                 <ToggleRow
-                  label="Strip byte-order mark"
-                  description="Drop a leading UTF-8 BOM if present."
+                  label={t("pages.doc.text.bomTitle")}
+                  description={t("pages.doc.text.bomDesc")}
                   checked={stripBom}
                   onCheckedChange={setStripBom}
                 />
                 <ToggleRow
-                  label="Expand tabs to spaces"
-                  description="Replace each tab with a fixed number of spaces."
+                  label={t("pages.doc.text.expandTabsTitle")}
+                  description={t("pages.doc.text.expandTabsDesc")}
                   checked={expandTabs}
                   onCheckedChange={setExpandTabs}
                 >
@@ -190,7 +194,7 @@ export default function TextToolsPage() {
                         setTabWidth(Math.min(16, Math.max(1, Number(event.target.value) || 1)))
                       }
                       className="h-8 w-16"
-                      aria-label="Spaces per tab"
+                      aria-label={t("pages.doc.text.spacesPerTab")}
                     />
                   )}
                 </ToggleRow>
@@ -203,10 +207,10 @@ export default function TextToolsPage() {
       <div className="flex items-center gap-2">
         <Button onClick={run} disabled={!file}>
           <Play className="h-4 w-4" />
-          Clean up
+          {t("pages.doc.text.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

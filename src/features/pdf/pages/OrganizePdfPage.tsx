@@ -17,6 +17,7 @@ import {
   pdfPageCount,
 } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -25,6 +26,7 @@ import type { ManagedFile } from "@/types";
  * as a tracked, cancellable job.
  */
 export default function OrganizePdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [orderText, setOrderText] = useState("");
@@ -41,7 +43,7 @@ export default function OrganizePdfPage() {
       setOrderText(Array.from({ length: count }, (_, i) => i + 1).join(", "));
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not read the PDF.",
+        error instanceof Error ? error.message : t("pages.common.couldNotReadPdf"),
       );
     }
   };
@@ -53,12 +55,12 @@ export default function OrganizePdfPage() {
       order = parsePageOrder(orderText);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Invalid page list.",
+        error instanceof Error ? error.message : t("pages.pdf.organize.invalidList"),
       );
       return;
     }
     if (order.length === 0) {
-      toast.error("List at least one page to keep.");
+      toast.error(t("pages.pdf.organize.listOne"));
       return;
     }
 
@@ -72,7 +74,7 @@ export default function OrganizePdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.organize",
-      title: `Organize ${file.name}`,
+      title: t("pages.pdf.organize.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPath = await organizePdf({
@@ -90,15 +92,15 @@ export default function OrganizePdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to organize" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.organize.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to organize."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.organize.emptyDesc")}
             />
           ) : (
             <>
@@ -112,22 +114,23 @@ export default function OrganizePdfPage() {
                 </div>
                 {pageCount != null && (
                   <Badge variant="secondary" className="tabular-nums">
-                    {pageCount} page{pageCount > 1 ? "s" : ""}
+                    {t("pages.common.pageCount", { count: pageCount })}
                   </Badge>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="organize-order">Page order</Label>
+                <Label htmlFor="organize-order">
+                  {t("pages.pdf.organize.pageOrder")}
+                </Label>
                 <Input
                   id="organize-order"
-                  placeholder="e.g. 3, 1, 4"
+                  placeholder={t("pages.pdf.organize.orderPlaceholder")}
                   value={orderText}
                   onChange={(event) => setOrderText(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  List the pages to keep, in the order you want them. Omit a page
-                  to delete it; reorder to rearrange; keep a subset to extract.
+                  {t("pages.pdf.organize.orderHint")}
                 </p>
               </div>
             </>
@@ -138,10 +141,10 @@ export default function OrganizePdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={organize} disabled={!file}>
           <Play className="h-4 w-4" />
-          Save organized PDF
+          {t("pages.pdf.organize.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

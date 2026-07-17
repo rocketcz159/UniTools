@@ -13,6 +13,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { extractPdf, parsePageRanges, pdfPageCount } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -21,6 +22,7 @@ import type { ManagedFile } from "@/types";
  * job.
  */
 export default function ExtractPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [rangeText, setRangeText] = useState("");
@@ -35,7 +37,7 @@ export default function ExtractPdfPage() {
       const count = await pdfPageCount(pdf.path);
       setPageCount(count);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not read the PDF.");
+      toast.error(error instanceof Error ? error.message : t("pages.common.couldNotReadPdf"));
     }
   };
 
@@ -45,11 +47,11 @@ export default function ExtractPdfPage() {
     try {
       ranges = parsePageRanges(rangeText);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Invalid page ranges.");
+      toast.error(error instanceof Error ? error.message : t("pages.common.invalidRanges"));
       return;
     }
     if (ranges.length === 0) {
-      toast.error("Enter at least one page or range to extract.");
+      toast.error(t("pages.pdf.extract.enterExtract"));
       return;
     }
 
@@ -63,7 +65,7 @@ export default function ExtractPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.extract",
-      title: `Extract from ${file.name}`,
+      title: t("pages.pdf.extract.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPath = await extractPdf({
@@ -81,15 +83,15 @@ export default function ExtractPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to extract pages from" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.extract.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to extract from."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.extract.emptyDesc")}
             />
           ) : (
             <>
@@ -103,22 +105,23 @@ export default function ExtractPdfPage() {
                 </div>
                 {pageCount != null && (
                   <Badge variant="secondary" className="tabular-nums">
-                    {pageCount} page{pageCount > 1 ? "s" : ""}
+                    {t("pages.common.pageCount", { count: pageCount })}
                   </Badge>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="extract-ranges">Pages to extract</Label>
+                <Label htmlFor="extract-ranges">
+                  {t("pages.pdf.extract.pagesToExtract")}
+                </Label>
                 <Input
                   id="extract-ranges"
-                  placeholder="e.g. 1-3, 5, 8-10"
+                  placeholder={t("pages.common.rangePlaceholder")}
                   value={rangeText}
                   onChange={(event) => setRangeText(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  List individual pages or ranges. The selected pages are pulled
-                  into one new PDF, in their original order.
+                  {t("pages.pdf.extract.extractHint")}
                 </p>
               </div>
             </>
@@ -129,10 +132,10 @@ export default function ExtractPdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={extract} disabled={!file}>
           <Play className="h-4 w-4" />
-          Save extracted PDF
+          {t("pages.pdf.extract.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

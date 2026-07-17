@@ -10,6 +10,7 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { pdfToWord } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -19,6 +20,7 @@ import type { ManagedFile } from "@/types";
  * (a future tool) and will yield little or no text.
  */
 export default function PdfToWordPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
 
   const selectFile = (incoming: ManagedFile[]) => {
@@ -43,7 +45,7 @@ export default function PdfToWordPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "convert.pdf-to-word",
-      title: `Convert ${file.name} to Word`,
+      title: t("pages.convert.pdfToWord.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const result = await pdfToWord({
@@ -53,8 +55,10 @@ export default function PdfToWordPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Converted ${result.pageCount} page(s)`, {
-          description: `${result.charCount.toLocaleString()} characters written to Word.`,
+        toast.success(t("pages.convert.pdfToWord.done", { count: result.pageCount }), {
+          description: t("pages.convert.pdfToWord.doneDesc", {
+            count: result.charCount.toLocaleString(),
+          }),
         });
         return { output: result, outputPaths: [output] };
       },
@@ -63,15 +67,15 @@ export default function PdfToWordPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to convert to Word" onFiles={selectFile} />
+      <Dropzone hint={t("pages.convert.pdfToWord.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileType2 className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to convert."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.convert.pdfToWord.emptyDesc")}
             />
           ) : (
             <>
@@ -84,15 +88,12 @@ export default function PdfToWordPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <p className="text-xs text-muted-foreground">
-                Converts the existing text layer into editable Word paragraphs,
-                one page at a time. Layout, images and exact positioning are not
-                reproduced. Scanned or image-only PDFs need OCR (coming soon) and
-                will yield little or no text.
+                {t("pages.convert.pdfToWord.note")}
               </p>
             </>
           )}
@@ -102,10 +103,10 @@ export default function PdfToWordPage() {
       <div className="flex items-center gap-2">
         <Button onClick={convert} disabled={!file}>
           <Play className="h-4 w-4" />
-          Convert to Word
+          {t("pages.convert.pdfToWord.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

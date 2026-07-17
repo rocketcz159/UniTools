@@ -6,6 +6,7 @@ import { extractArchive } from "@/services/archive/archive-service";
 import { runJob } from "@/services/queue/run-job";
 import { FileStager } from "@/components/common/FileStager";
 import { resolveOutputDir } from "../lib/output";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -13,6 +14,7 @@ import type { ManagedFile } from "@/types";
  * the native engine. The format is detected from the file extension.
  */
 export default function ExtractArchivePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
   const archive = files[0];
 
@@ -25,7 +27,7 @@ export default function ExtractArchivePage() {
 
     await runJob({
       toolId: "compress.extract",
-      title: `Extract ${archive.name}`,
+      title: t("pages.compress.extractJobTitle", { name: archive.name }),
       inputPaths: [archive.path],
       work: async ({ onProgress, signal }) => {
         const outputs = await extractArchive({
@@ -35,7 +37,7 @@ export default function ExtractArchivePage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Extracted ${outputs.length} file${outputs.length > 1 ? "s" : ""}`);
+        toast.success(t("pages.compress.extractDone", { count: outputs.length }));
         return { outputPaths: outputs };
       },
     });
@@ -46,7 +48,7 @@ export default function ExtractArchivePage() {
       <FileStager
         files={files}
         onChange={setFiles}
-        hint="Add an archive to extract (ZIP, 7Z, TAR, TAR.GZ, GZIP)"
+        hint={t("pages.compress.extractHint")}
         accept={["archive"]}
         single
         archive
@@ -55,10 +57,10 @@ export default function ExtractArchivePage() {
       <div className="flex items-center gap-2">
         <Button onClick={extract} disabled={!archive}>
           <PackageOpen className="h-4 w-4" />
-          Extract
+          {t("pages.compress.extractRun")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Files are written to your output folder. Progress appears in the queue.
+          {t("pages.common.outputHint")}
         </p>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { PLATFORM } from "@/services/platform";
 import { imagesToPdf } from "@/services/image/image-service";
 import { runJob } from "@/services/queue/run-job";
 import { ImageStager } from "../components/ImageStager";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -14,6 +15,7 @@ import type { ManagedFile } from "@/types";
  * via the native Rust engine. Each page is sized to its image.
  */
 export default function ImageToPdfPage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
 
   const convert = async () => {
@@ -30,7 +32,7 @@ export default function ImageToPdfPage() {
 
     await runJob({
       toolId: "image.to-pdf",
-      title: `Bundle ${files.length} image${files.length > 1 ? "s" : ""} into PDF`,
+      title: t("pages.image.toPdf.jobTitle", { count: files.length }),
       inputPaths,
       work: async ({ onProgress, signal }) => {
         const result = await imagesToPdf({
@@ -40,7 +42,7 @@ export default function ImageToPdfPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success("PDF created");
+        toast.success(t("pages.image.toPdf.created"));
         return { outputPaths: [result] };
       },
     });
@@ -51,17 +53,17 @@ export default function ImageToPdfPage() {
       <ImageStager
         files={files}
         onChange={setFiles}
-        hint="Add images — drag to set page order"
+        hint={t("pages.image.toPdf.hint")}
         reorderable
       />
 
       <div className="flex items-center gap-2">
         <Button onClick={convert} disabled={files.length === 0}>
           <Play className="h-4 w-4" />
-          Create PDF
+          {t("pages.image.toPdf.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Pages follow the order above. Progress appears in the queue.
+          {t("pages.image.toPdf.orderHint")}
         </p>
       </div>
     </div>

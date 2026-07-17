@@ -9,6 +9,7 @@ import { ImageStager } from "../components/ImageStager";
 import { FormatPicker } from "../components/FormatPicker";
 import { QualitySlider } from "../components/QualitySlider";
 import { resolveOutputDir } from "../lib/output";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 /**
@@ -17,6 +18,7 @@ import type { ManagedFile } from "@/types";
  * encoded losslessly.
  */
 export default function ConvertImagePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
   const [format, setFormat] = useState<ImageFormat>("png");
   const [quality, setQuality] = useState(85);
@@ -31,7 +33,10 @@ export default function ConvertImagePage() {
 
     await runJob({
       toolId: "image.convert",
-      title: `Convert ${files.length} image${files.length > 1 ? "s" : ""} to ${format.toUpperCase()}`,
+      title: t("pages.image.convert.jobTitle", {
+        count: files.length,
+        format: format.toUpperCase(),
+      }),
       inputPaths,
       work: async ({ onProgress, signal }) => {
         const outputs = await convertImages({
@@ -43,7 +48,7 @@ export default function ConvertImagePage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Converted ${outputs.length} image${outputs.length > 1 ? "s" : ""}`);
+        toast.success(t("pages.image.convert.done", { count: outputs.length }));
         return { outputPaths: outputs };
       },
     });
@@ -51,7 +56,11 @@ export default function ConvertImagePage() {
 
   return (
     <div className="space-y-4">
-      <ImageStager files={files} onChange={setFiles} hint="Add images to convert" />
+      <ImageStager
+        files={files}
+        onChange={setFiles}
+        hint={t("pages.image.convert.dropHint")}
+      />
 
       <Card>
         <CardContent className="space-y-5 p-4">
@@ -60,7 +69,7 @@ export default function ConvertImagePage() {
             <QualitySlider
               value={quality}
               onChange={setQuality}
-              hint="Higher quality means larger files."
+              hint={t("pages.image.convert.qualityHint")}
             />
           ) : null}
         </CardContent>
@@ -69,10 +78,10 @@ export default function ConvertImagePage() {
       <div className="flex items-center gap-2">
         <Button onClick={convert} disabled={files.length === 0}>
           <Play className="h-4 w-4" />
-          Convert
+          {t("pages.image.convert.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Files are written to your output folder. Progress appears in the queue.
+          {t("pages.common.outputHint")}
         </p>
       </div>
     </div>

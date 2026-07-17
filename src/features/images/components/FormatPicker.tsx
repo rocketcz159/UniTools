@@ -1,5 +1,6 @@
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ImageFormat } from "@/services/image/image-service";
 
 const FORMATS: { value: ImageFormat; label: string }[] = [
@@ -19,9 +20,10 @@ interface FormatPickerProps {
 
 /** Button-group selector for the output image format. */
 export function FormatPicker({ value, onChange, label }: FormatPickerProps) {
+  const { t } = useI18n();
   return (
     <div className="space-y-2">
-      <Label>{label ?? "Output format"}</Label>
+      <Label>{label ?? t("pages.image.outputFormat")}</Label>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {FORMATS.map((format) => (
           <button

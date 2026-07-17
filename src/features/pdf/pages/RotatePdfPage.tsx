@@ -17,15 +17,16 @@ import {
   type PageRange,
 } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 import type { ManagedFile } from "@/types";
 
 type Scope = "all" | "ranges";
 
 const ANGLES = [
-  { value: -90, label: "90° left", icon: RotateCcw },
-  { value: 90, label: "90° right", icon: RotateCw },
-  { value: 180, label: "180°", icon: RotateCw },
+  { value: -90, labelKey: "pages.pdf.rotate.left90", icon: RotateCcw },
+  { value: 90, labelKey: "pages.pdf.rotate.right90", icon: RotateCw },
+  { value: 180, labelKey: "pages.pdf.rotate.deg180", icon: RotateCw },
 ] as const;
 
 /**
@@ -34,6 +35,7 @@ const ANGLES = [
  * native Rust engine as a tracked, cancellable job.
  */
 export default function RotatePdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [angle, setAngle] = useState<number>(90);
   const [scope, setScope] = useState<Scope>("all");
@@ -49,13 +51,13 @@ export default function RotatePdfPage() {
     try {
       const ranges = parsePageRanges(rangeText);
       if (ranges.length === 0) {
-        toast.error("Enter at least one page range, e.g. 1-3, 5.");
+        toast.error(t("pages.common.enterRange"));
         return null;
       }
       return ranges;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Invalid page ranges.",
+        error instanceof Error ? error.message : t("pages.common.invalidRanges"),
       );
       return null;
     }
@@ -76,7 +78,7 @@ export default function RotatePdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.rotate",
-      title: `Rotate ${file.name}`,
+      title: t("pages.pdf.rotate.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const outputPath = await rotatePdf({
@@ -95,15 +97,15 @@ export default function RotatePdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to rotate" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.rotate.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to rotate."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.rotate.emptyDesc")}
             />
           ) : (
             <>
@@ -116,14 +118,14 @@ export default function RotatePdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Rotation</Label>
+                <Label>{t("pages.pdf.rotate.rotation")}</Label>
                 <div className="flex flex-wrap gap-2">
-                  {ANGLES.map(({ value, label, icon: Icon }) => (
+                  {ANGLES.map(({ value, labelKey, icon: Icon }) => (
                     <Button
                       key={value}
                       type="button"
@@ -133,31 +135,37 @@ export default function RotatePdfPage() {
                       onClick={() => setAngle(value)}
                     >
                       <Icon className="h-4 w-4" />
-                      {label}
+                      {t(labelKey)}
                     </Button>
                   ))}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Apply to</Label>
+                <Label>{t("pages.pdf.rotate.applyTo")}</Label>
                 <Tabs
                   value={scope}
                   onValueChange={(value) => setScope(value as Scope)}
                 >
                   <TabsList>
-                    <TabsTrigger value="all">All pages</TabsTrigger>
-                    <TabsTrigger value="ranges">Specific pages</TabsTrigger>
+                    <TabsTrigger value="all">
+                      {t("pages.pdf.rotate.allPages")}
+                    </TabsTrigger>
+                    <TabsTrigger value="ranges">
+                      {t("pages.pdf.rotate.specificPages")}
+                    </TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
 
               {scope === "ranges" && (
                 <div className="space-y-2">
-                  <Label htmlFor="rotate-ranges">Page ranges</Label>
+                  <Label htmlFor="rotate-ranges">
+                    {t("pages.common.pageRanges")}
+                  </Label>
                   <Input
                     id="rotate-ranges"
-                    placeholder="e.g. 1-3, 5, 8-10"
+                    placeholder={t("pages.common.rangePlaceholder")}
                     value={rangeText}
                     onChange={(event) => setRangeText(event.target.value)}
                   />
@@ -171,10 +179,10 @@ export default function RotatePdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={rotate} disabled={!file}>
           <Play className="h-4 w-4" />
-          Rotate PDF
+          {t("pages.pdf.rotate.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

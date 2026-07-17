@@ -12,6 +12,7 @@ import { fileService } from "@/services/file/file-service";
 import { htmlToMarkdown, markdownToHtml } from "@/services/documents/documents-service";
 import { runJob } from "@/services/queue/run-job";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 type Direction = "md-to-html" | "html-to-md";
@@ -48,6 +49,7 @@ const DIRECTIONS: DirectionConfig[] = [
  * the input and picks the destination.
  */
 export default function MarkdownPage() {
+  const { t } = useI18n();
   const [direction, setDirection] = useState<Direction>("md-to-html");
   const [file, setFile] = useState<ManagedFile | null>(null);
 
@@ -67,7 +69,11 @@ export default function MarkdownPage() {
     if (match) {
       setFile(match);
     } else if (incoming.length > 0) {
-      toast.error(`Please add a ${config.sourceExts.map((ext) => `.${ext}`).join(" / ")} file.`);
+      toast.error(
+        t("pages.doc.pleaseAddExts", {
+          exts: config.sourceExts.map((ext) => `.${ext}`).join(" / "),
+        }),
+      );
     }
   };
 
@@ -100,8 +106,10 @@ export default function MarkdownPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Converted to ${config.targetName}`, {
-          description: `${result.charCount.toLocaleString()} characters written.`,
+        toast.success(t("pages.doc.convertedTo", { name: config.targetName }), {
+          description: t("pages.doc.charsWritten", {
+            count: result.charCount.toLocaleString(),
+          }),
         });
         return { output: result, outputPaths: [output] };
       },
@@ -112,7 +120,7 @@ export default function MarkdownPage() {
     <div className="space-y-4">
       <Card>
         <CardContent className="space-y-2 p-4">
-          <Label>Conversion direction</Label>
+          <Label>{t("pages.doc.direction")}</Label>
           <div className="grid grid-cols-2 gap-2">
             {DIRECTIONS.map((option) => {
               const Icon = option.value === "md-to-html" ? FileType : FileCode;
@@ -138,7 +146,9 @@ export default function MarkdownPage() {
       </Card>
 
       <Dropzone
-        hint={`Add a ${config.sourceExts.map((ext) => `.${ext}`).join(" / ")} file`}
+        hint={t("pages.doc.addFileExts", {
+          exts: config.sourceExts.map((ext) => `.${ext}`).join(" / "),
+        })}
         onFiles={selectFile}
       />
 
@@ -153,8 +163,8 @@ export default function MarkdownPage() {
                   <FileCode className="h-5 w-5" />
                 )
               }
-              title="No file selected"
-              description="Drop a file above or browse to choose one."
+              title={t("pages.doc.noFile")}
+              description={t("pages.doc.dropFileGeneric")}
             />
           ) : (
             <div className="flex items-center gap-3 rounded-lg border bg-card px-3 py-2">
@@ -170,7 +180,7 @@ export default function MarkdownPage() {
                 </p>
               </div>
               <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                Remove
+                {t("pages.common.remove")}
               </Button>
             </div>
           )}
@@ -180,10 +190,10 @@ export default function MarkdownPage() {
       <div className="flex items-center gap-2">
         <Button onClick={convert} disabled={!file}>
           <Play className="h-4 w-4" />
-          Convert to {config.targetName}
+          {t("pages.doc.convertTo", { name: config.targetName })}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

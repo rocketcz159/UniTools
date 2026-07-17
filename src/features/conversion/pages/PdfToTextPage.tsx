@@ -12,21 +12,22 @@ import { fileService } from "@/services/file/file-service";
 import { pdfToText, type TextFormat } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/hooks/use-i18n";
 import type { LucideIcon } from "lucide-react";
 import type { ManagedFile } from "@/types";
 
 interface FormatOption {
   value: TextFormat;
-  label: string;
-  hint: string;
+  labelKey: string;
+  hintKey: string;
   extension: string;
   icon: LucideIcon;
 }
 
 const FORMATS: FormatOption[] = [
-  { value: "txt", label: "Plain text", hint: "One .txt file", extension: "txt", icon: FileText },
-  { value: "markdown", label: "Markdown", hint: "Page headings", extension: "md", icon: FileType },
-  { value: "html", label: "HTML", hint: "Web document", extension: "html", icon: FileCode },
+  { value: "txt", labelKey: "pages.convert.pdfToText.txtLabel", hintKey: "pages.convert.pdfToText.txtHint", extension: "txt", icon: FileText },
+  { value: "markdown", labelKey: "pages.convert.pdfToText.mdLabel", hintKey: "pages.convert.pdfToText.mdHint", extension: "md", icon: FileType },
+  { value: "html", labelKey: "pages.convert.pdfToText.htmlLabel", hintKey: "pages.convert.pdfToText.htmlHint", extension: "html", icon: FileCode },
 ];
 
 /**
@@ -35,6 +36,7 @@ const FORMATS: FormatOption[] = [
  * (image) PDFs yield little text and need OCR (a future tool).
  */
 export default function PdfToTextPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [format, setFormat] = useState<TextFormat>("txt");
 
@@ -55,14 +57,14 @@ export default function PdfToTextPage() {
     const platform = container.resolve(PLATFORM);
     const output = await platform.saveFileDialog({
       defaultPath: `${baseName()}.${activeFormat.extension}`,
-      filters: [{ name: activeFormat.label, extensions: [activeFormat.extension] }],
+      filters: [{ name: t(activeFormat.labelKey), extensions: [activeFormat.extension] }],
     });
     if (!output) return;
 
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "convert.pdf-to-text",
-      title: `Extract text from ${file.name}`,
+      title: t("pages.convert.pdfToText.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const result = await pdfToText({
@@ -73,8 +75,10 @@ export default function PdfToTextPage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Extracted ${result.pageCount} page(s)`, {
-          description: `${result.charCount.toLocaleString()} characters written.`,
+        toast.success(t("pages.convert.pdfToText.done", { count: result.pageCount }), {
+          description: t("pages.doc.charsWritten", {
+            count: result.charCount.toLocaleString(),
+          }),
         });
         return { output: result, outputPaths: [output] };
       },
@@ -83,15 +87,15 @@ export default function PdfToTextPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to extract text from" onFiles={selectFile} />
+      <Dropzone hint={t("pages.convert.pdfToText.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to read."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.convert.pdfToText.emptyDesc")}
             />
           ) : (
             <>
@@ -104,12 +108,12 @@ export default function PdfToTextPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Output format</Label>
+                <Label>{t("pages.convert.outputFormat")}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {FORMATS.map((option) => {
                     const OptionIcon = option.icon;
@@ -127,18 +131,17 @@ export default function PdfToTextPage() {
                       >
                         <span className="flex items-center gap-1.5 text-sm font-medium">
                           <OptionIcon className="h-3.5 w-3.5" />
-                          {option.label}
+                          {t(option.labelKey)}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {option.hint}
+                          {t(option.hintKey)}
                         </span>
                       </button>
                     );
                   })}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Reads the existing text layer only. Scanned or image-only PDFs
-                  need OCR (coming soon) and will yield little or no text.
+                  {t("pages.convert.pdfToText.formatHint")}
                 </p>
               </div>
             </>
@@ -149,10 +152,10 @@ export default function PdfToTextPage() {
       <div className="flex items-center gap-2">
         <Button onClick={extract} disabled={!file}>
           <Play className="h-4 w-4" />
-          Extract text
+          {t("pages.convert.pdfToText.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

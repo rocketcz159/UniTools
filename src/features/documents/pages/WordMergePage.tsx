@@ -7,6 +7,7 @@ import { container } from "@/core/di/container";
 import { PLATFORM } from "@/services/platform";
 import { mergeWord } from "@/services/documents/documents-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 const WORD_EXTENSIONS = ["docx"];
@@ -18,12 +19,13 @@ const WORD_EXTENSIONS = ["docx"];
  * happen in Rust; this screen only stages the documents and picks the output.
  */
 export default function WordMergePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
 
   const changeFiles = (incoming: ManagedFile[]) => {
     const documents = incoming.filter((file) => WORD_EXTENSIONS.includes(file.extension));
     if (documents.length < incoming.length) {
-      toast.error("Only .docx documents can be merged.");
+      toast.error(t("pages.doc.word.onlyDocx"));
     }
     setFiles(documents);
   };
@@ -40,7 +42,7 @@ export default function WordMergePage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "doc.word-merge",
-      title: `Merge ${files.length} document(s)`,
+      title: t("pages.doc.word.jobTitle", { count: files.length }),
       inputPaths: files.map((file) => file.path),
       work: async ({ onProgress, signal }) => {
         const result = await mergeWord({
@@ -50,8 +52,10 @@ export default function WordMergePage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Merged ${result.documentCount} document(s)`, {
-          description: `${result.paragraphCount.toLocaleString()} paragraphs written to one document.`,
+        toast.success(t("pages.doc.word.done", { count: result.documentCount }), {
+          description: t("pages.doc.word.doneDesc", {
+            count: result.paragraphCount.toLocaleString(),
+          }),
         });
         return { output: result, outputPaths: [output] };
       },
@@ -64,25 +68,23 @@ export default function WordMergePage() {
         files={files}
         onChange={changeFiles}
         accept={["document"]}
-        hint="Add Word documents (.docx) to merge, in order"
+        hint={t("pages.doc.word.hint")}
       />
 
       <div className="flex items-center gap-2">
         <Button onClick={merge} disabled={files.length === 0}>
           <Play className="h-4 w-4" />
-          Merge documents
+          {t("pages.doc.word.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Documents are concatenated in order, separated by page breaks. Text only
-          — styles, images and tables are not preserved. You'll choose where to save
-          next.
+          {t("pages.doc.word.note")}
         </p>
       </div>
 
       {files.length > 0 && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <FileText className="h-3.5 w-3.5" />
-          Only .docx is supported; legacy .doc files cannot be read.
+          {t("pages.doc.word.tip")}
         </p>
       )}
     </div>

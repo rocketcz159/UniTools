@@ -11,13 +11,14 @@ import { PLATFORM } from "@/services/platform";
 import { fileService } from "@/services/file/file-service";
 import { compressPdf, type CompressLevel } from "@/services/pdf/pdf-service";
 import { runJob } from "@/services/queue/run-job";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 import type { ManagedFile } from "@/types";
 
-const LEVELS: { value: CompressLevel; label: string; hint: string }[] = [
-  { value: "low", label: "Low", hint: "Fast, minimal changes" },
-  { value: "medium", label: "Medium", hint: "Recompress all streams" },
-  { value: "high", label: "High", hint: "Maximum optimisation" },
+const LEVELS: { value: CompressLevel; labelKey: string; hintKey: string }[] = [
+  { value: "low", labelKey: "pages.pdf.compress.low", hintKey: "pages.pdf.compress.lowHint" },
+  { value: "medium", labelKey: "pages.pdf.compress.medium", hintKey: "pages.pdf.compress.mediumHint" },
+  { value: "high", labelKey: "pages.pdf.compress.high", hintKey: "pages.pdf.compress.highHint" },
 ];
 
 /**
@@ -26,6 +27,7 @@ const LEVELS: { value: CompressLevel; label: string; hint: string }[] = [
  * report the real size reduction. Output is never larger than the input.
  */
 export default function CompressPdfPage() {
+  const { t } = useI18n();
   const [file, setFile] = useState<ManagedFile | null>(null);
   const [level, setLevel] = useState<CompressLevel>("medium");
 
@@ -37,13 +39,13 @@ export default function CompressPdfPage() {
   const reportResult = (inputBytes: number, outputBytes: number) => {
     const saved = inputBytes - outputBytes;
     if (saved <= 0) {
-      toast.info("Already optimised", {
-        description: "This PDF could not be reduced further without quality loss.",
+      toast.info(t("pages.pdf.compress.alreadyOptimised"), {
+        description: t("pages.pdf.compress.alreadyOptimisedDesc"),
       });
       return;
     }
     const percent = Math.round((saved / inputBytes) * 100);
-    toast.success(`Reduced by ${percent}%`, {
+    toast.success(t("pages.pdf.compress.reducedBy", { percent }), {
       description: `${fileService.formatSize(inputBytes)} → ${fileService.formatSize(outputBytes)}`,
     });
   };
@@ -60,7 +62,7 @@ export default function CompressPdfPage() {
     const jobId = crypto.randomUUID();
     await runJob({
       toolId: "pdf.compress",
-      title: `Compress ${file.name}`,
+      title: t("pages.pdf.compress.jobTitle", { name: file.name }),
       inputPaths: [file.path],
       work: async ({ onProgress, signal }) => {
         const result = await compressPdf({
@@ -79,15 +81,15 @@ export default function CompressPdfPage() {
 
   return (
     <div className="space-y-4">
-      <Dropzone hint="Add a PDF to compress" onFiles={selectFile} />
+      <Dropzone hint={t("pages.pdf.compress.dropHint")} onFiles={selectFile} />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           {!file ? (
             <EmptyState
               icon={<FileText className="h-5 w-5" />}
-              title="No PDF selected"
-              description="Drop a file above or browse to choose the document to compress."
+              title={t("pages.pdf.noPdfTitle")}
+              description={t("pages.pdf.compress.emptyDesc")}
             />
           ) : (
             <>
@@ -100,12 +102,12 @@ export default function CompressPdfPage() {
                   </p>
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setFile(null)}>
-                  Remove
+                  {t("pages.common.remove")}
                 </Button>
               </div>
 
               <div className="space-y-2">
-                <Label>Optimisation level</Label>
+                <Label>{t("pages.pdf.compress.level")}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {LEVELS.map((option) => (
                     <button
@@ -121,17 +123,16 @@ export default function CompressPdfPage() {
                     >
                       <span className="flex items-center gap-1.5 text-sm font-medium">
                         <Minimize2 className="h-3.5 w-3.5" />
-                        {option.label}
+                        {t(option.labelKey)}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {option.hint}
+                        {t(option.hintKey)}
                       </span>
                     </button>
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Lossless optimisation — image quality is never reduced. Savings
-                  depend on how the PDF was produced.
+                  {t("pages.pdf.compress.levelHint")}
                 </p>
               </div>
             </>
@@ -142,10 +143,10 @@ export default function CompressPdfPage() {
       <div className="flex items-center gap-2">
         <Button onClick={compress} disabled={!file}>
           <Play className="h-4 w-4" />
-          Compress PDF
+          {t("pages.pdf.compress.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          You'll choose where to save next. Progress appears in the queue.
+          {t("pages.common.saveHint")}
         </p>
       </div>
     </div>

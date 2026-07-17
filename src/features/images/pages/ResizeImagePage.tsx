@@ -12,6 +12,7 @@ import { runJob } from "@/services/queue/run-job";
 import { ImageStager } from "../components/ImageStager";
 import { FormatPicker } from "../components/FormatPicker";
 import { resolveOutputDir } from "../lib/output";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 type ResizeMode = "dimensions" | "percent";
@@ -28,6 +29,7 @@ function toDimension(value: string): number | undefined {
  * engine.
  */
 export default function ResizeImagePage() {
+  const { t } = useI18n();
   const [files, setFiles] = useState<ManagedFile[]>([]);
   const [mode, setMode] = useState<ResizeMode>("dimensions");
   const [width, setWidth] = useState("");
@@ -52,8 +54,8 @@ export default function ResizeImagePage() {
     if (files.length === 0) return;
     const spec = buildSpec();
     if (!spec) {
-      toast.error("Enter a valid size", {
-        description: "Provide a width, a height or a percentage greater than zero.",
+      toast.error(t("pages.image.resize.invalidSize"), {
+        description: t("pages.image.resize.invalidSizeDesc"),
       });
       return;
     }
@@ -65,7 +67,7 @@ export default function ResizeImagePage() {
 
     await runJob({
       toolId: "image.resize",
-      title: `Resize ${files.length} image${files.length > 1 ? "s" : ""}`,
+      title: t("pages.image.resize.jobTitle", { count: files.length }),
       inputPaths,
       work: async ({ onProgress, signal }) => {
         const outputs = await resizeImages({
@@ -78,7 +80,7 @@ export default function ResizeImagePage() {
           onProgress: (ratio) => onProgress({ ratio }),
           signal,
         });
-        toast.success(`Resized ${outputs.length} image${outputs.length > 1 ? "s" : ""}`);
+        toast.success(t("pages.image.resize.done", { count: outputs.length }));
         return { outputPaths: outputs };
       },
     });
@@ -86,34 +88,42 @@ export default function ResizeImagePage() {
 
   return (
     <div className="space-y-4">
-      <ImageStager files={files} onChange={setFiles} hint="Add images to resize" />
+      <ImageStager
+        files={files}
+        onChange={setFiles}
+        hint={t("pages.image.resize.dropHint")}
+      />
 
       <Card>
         <CardContent className="space-y-5 p-4">
           <Tabs value={mode} onValueChange={(value) => setMode(value as ResizeMode)}>
             <TabsList>
-              <TabsTrigger value="dimensions">By dimensions</TabsTrigger>
-              <TabsTrigger value="percent">By percentage</TabsTrigger>
+              <TabsTrigger value="dimensions">
+                {t("pages.image.resize.byDimensions")}
+              </TabsTrigger>
+              <TabsTrigger value="percent">
+                {t("pages.image.resize.byPercentage")}
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="dimensions" className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="width">Width (px)</Label>
+                  <Label htmlFor="width">{t("pages.image.resize.width")}</Label>
                   <Input
                     id="width"
                     inputMode="numeric"
-                    placeholder="auto"
+                    placeholder={t("pages.image.resize.auto")}
                     value={width}
                     onChange={(event) => setWidth(event.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="height">Height (px)</Label>
+                  <Label htmlFor="height">{t("pages.image.resize.height")}</Label>
                   <Input
                     id="height"
                     inputMode="numeric"
-                    placeholder="auto"
+                    placeholder={t("pages.image.resize.auto")}
                     value={height}
                     onChange={(event) => setHeight(event.target.value)}
                   />
@@ -121,12 +131,14 @@ export default function ResizeImagePage() {
               </div>
               <div className="flex items-center gap-3">
                 <Switch id="aspect" checked={keepAspect} onCheckedChange={setKeepAspect} />
-                <Label htmlFor="aspect">Keep aspect ratio</Label>
+                <Label htmlFor="aspect">
+                  {t("pages.image.resize.keepAspect")}
+                </Label>
               </div>
             </TabsContent>
 
             <TabsContent value="percent" className="space-y-2">
-              <Label htmlFor="percent">Scale (%)</Label>
+              <Label htmlFor="percent">{t("pages.image.resize.scale")}</Label>
               <Input
                 id="percent"
                 inputMode="numeric"
@@ -143,10 +155,10 @@ export default function ResizeImagePage() {
       <div className="flex items-center gap-2">
         <Button onClick={resize} disabled={files.length === 0}>
           <Play className="h-4 w-4" />
-          Resize
+          {t("pages.image.resize.run")}
         </Button>
         <p className="text-xs text-muted-foreground">
-          Files are written to your output folder. Progress appears in the queue.
+          {t("pages.common.outputHint")}
         </p>
       </div>
     </div>
