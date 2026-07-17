@@ -9,8 +9,25 @@ export * from "./providers/libretranslate-provider";
 
 import { translationRegistry } from "./registry";
 import { MockTranslationProvider } from "./providers/mock-provider";
+import { OllamaProvider } from "./providers/ollama-provider";
+import { DeepLProvider } from "./providers/deepl-provider";
+import { LibreTranslateProvider } from "./providers/libretranslate-provider";
+import { useSettingsStore } from "@/store/settings-store";
 
-/** Register the providers available at startup. Real backends are added once configured. */
+/**
+ * Register the translation backends and activate the one saved in Settings.
+ * Backends read their live configuration (endpoints, model, API keys) from the
+ * settings store at call time, so switching or reconfiguring takes effect
+ * immediately without re-registering.
+ */
 export function bootstrapTranslationProviders(): void {
+  translationRegistry.register(new OllamaProvider());
+  translationRegistry.register(new DeepLProvider());
+  translationRegistry.register(new LibreTranslateProvider());
   translationRegistry.register(new MockTranslationProvider());
+
+  const savedId = useSettingsStore.getState().translationProviderId;
+  if (translationRegistry.list().some((provider) => provider.info.id === savedId)) {
+    translationRegistry.setActive(savedId);
+  }
 }

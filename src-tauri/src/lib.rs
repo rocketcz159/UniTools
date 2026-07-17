@@ -11,6 +11,7 @@ mod documents;
 mod imaging;
 mod jobs;
 mod pdf;
+mod translation;
 
 use serde::Serialize;
 
@@ -73,7 +74,9 @@ pub fn run() {
             documents::commands::doc_excel_merge,
             documents::commands::doc_word_merge,
             documents::commands::doc_word_split,
-            documents::commands::doc_cancel
+            documents::commands::doc_cancel,
+            translation::commands::translate_text,
+            translation::commands::translate_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UniTools application");

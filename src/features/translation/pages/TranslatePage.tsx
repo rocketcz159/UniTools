@@ -12,9 +12,16 @@ import {
   CORE_LANGUAGES,
   type LanguageCode,
 } from "@/providers/translation";
+import { useSettingsStore } from "@/store/settings-store";
 
 export default function TranslatePage() {
-  const provider = translationRegistry.getActive();
+  const providerId = useSettingsStore((state) => state.translationProviderId);
+  const provider = useMemo(
+    () =>
+      translationRegistry.list().find((p) => p.info.id === providerId) ??
+      translationRegistry.getActive(),
+    [providerId],
+  );
   const [source, setSource] = useState<LanguageCode>("auto");
   const [target, setTarget] = useState<LanguageCode>("cs");
   const [input, setInput] = useState("");

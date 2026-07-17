@@ -14,9 +14,9 @@ const tools: ToolDescriptor[] = [
     icon: Languages,
     route: "/translation/text",
     accepts: ["text", "document"],
-    keywords: ["translate", "překlad", "deepl", "openai"],
+    keywords: ["translate", "překlad", "deepl", "ollama", "libretranslate"],
     featured: true,
-    status: "beta",
+    status: "available",
     component: TranslatePage,
   },
   {
@@ -36,7 +36,7 @@ export const translatePlugin: Plugin = {
     id: "translate-plugin",
     name: "Translation",
     version: "0.1.0",
-    description: "Provider-agnostic translation (DeepL, OpenAI, Google, Libre).",
+    description: "Provider-agnostic translation (Ollama, DeepL, LibreTranslate).",
     category: "translation",
   },
   setup: ({ registerTool, logger }) => {

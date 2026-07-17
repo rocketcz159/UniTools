@@ -4,7 +4,9 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — **PDF OCR** (`pdf.ocr`, `pdf/ocr.rs`) — the last remaining PDF tool is now **available**, completing the PDF engine. Scanned PDFs have no text layer, so the pipeline **rasterises every page** (reusing the existing Pdfium `pdf_to_images` at 300 DPI) then runs the **Tesseract CLI** per page. **No new Cargo dependency** — it shells out via `std::process::Command` rather than linking `libtesseract` (which would drag in bindgen/clang + prebuilt leptonica on Windows and still not expose Tesseract's PDF renderer). Two output modes (`OcrMode`): **searchable PDF** (`tesseract … pdf` per page → single-page searchable PDFs → merged via the existing lopdf `merge_documents`) or **plain text** (`tesseract … txt` per page → concatenated `.txt`). Per-page progress + cancellation (between pages; a page's Tesseract call is atomic). Language selector (eng/ces/deu/fra/spa; the matching tessdata must be present). The Tesseract binary + a `tessdata` dir are resolved at runtime mirroring Pdfium (`resolve_tesseract`): bundled `resources/` → exe dir → **system `tesseract` on PATH** (the graceful default). `resolve_pdfium_dir` was moved to `imaging/mod.rs` and is now shared by both engines. Command `pdf_ocr` (channel `pdf:progress`, `pdf_cancel`); `ocrPdf()` → `OcrResult { output, pageCount }`; `OcrPdfPage` (mode + language button groups). **98 Rust tests pass** (+5 OCR: config/extension mapping, missing-binary unavailable + friendly error, and searchable-PDF + cancellation that self-skip when Pdfium/Tesseract are absent); typecheck/lint/build clean. **Phase 1 (PDF) is now fully COMPLETE** — every PDF descriptor is `available`. See §5 for the Tesseract runtime requirement._
+_Last updated: 2026-07-17 — **Phase 4: real translation backends** (`src-tauri/src/translation/`, first **network engine**). The Translate tool (`translate.text`, now `available`) does real CS⇄EN (+de/fr/es) translation through swappable HTTP backends: **Ollama** (local LLM — free/offline, best Czech quality, preserves markdown/layout; the default), **DeepL** (highest quality, needs an API key — the intended document default) and self-hosted **LibreTranslate**. **HTTP lives in Rust** (`reqwest` 0.12, blocking client on `spawn_blocking`) not the webview — so local `127.0.0.1` servers aren't blocked by CORS, API keys never reach the frontend, and long text is chunked (by blank-line paragraphs) with real per-chunk progress + cancellation. Command `translate_text` / `translate_cancel` (channel `translation:progress`); Tauri-free orchestration in `translation/translate.rs` (chunk→translate→reassemble), backends in `translation/backends.rs` (language-name/DeepL-lang/host mapping). Frontend: `src/services/translation/translation-service.ts` (invoke + progress bridge); the existing provider pattern is now backed by Rust — `OllamaProvider` (new), `DeepLProvider` + `LibreTranslateProvider` rewritten to call the service, all reading **live config from the settings store** (endpoints/model/keys added to `settings-store.ts` + Settings UI, provider-specific rows). `TranslatePage` resolves the active provider reactively from settings. **108 Rust tests pass** (+10 translation: chunk round-trip, cancel, blank/unknown-provider guards, progress, language/host mappings — no network needed); typecheck/lint/build clean. Needs a running Ollama (or LibreTranslate server / DeepL key) — see §5. Next: **Phase 5 AI** (OpenAI for summaries/Q&A/extraction) reuses this HTTP-in-Rust pattern._
+
+_Earlier 2026-07-17 — **PDF OCR** (`pdf.ocr`, `pdf/ocr.rs`) — the last remaining PDF tool is now **available**, completing the PDF engine. Scanned PDFs have no text layer, so the pipeline **rasterises every page** (reusing the existing Pdfium `pdf_to_images` at 300 DPI) then runs the **Tesseract CLI** per page. **No new Cargo dependency** — it shells out via `std::process::Command` rather than linking `libtesseract` (which would drag in bindgen/clang + prebuilt leptonica on Windows and still not expose Tesseract's PDF renderer). Two output modes (`OcrMode`): **searchable PDF** (`tesseract … pdf` per page → single-page searchable PDFs → merged via the existing lopdf `merge_documents`) or **plain text** (`tesseract … txt` per page → concatenated `.txt`). Per-page progress + cancellation (between pages; a page's Tesseract call is atomic). Language selector (eng/ces/deu/fra/spa; the matching tessdata must be present). The Tesseract binary + a `tessdata` dir are resolved at runtime mirroring Pdfium (`resolve_tesseract`): bundled `resources/` → exe dir → **system `tesseract` on PATH** (the graceful default). `resolve_pdfium_dir` was moved to `imaging/mod.rs` and is now shared by both engines. Command `pdf_ocr` (channel `pdf:progress`, `pdf_cancel`); `ocrPdf()` → `OcrResult { output, pageCount }`; `OcrPdfPage` (mode + language button groups). **98 Rust tests pass** (+5 OCR: config/extension mapping, missing-binary unavailable + friendly error, and searchable-PDF + cancellation that self-skip when Pdfium/Tesseract are absent); typecheck/lint/build clean. **Phase 1 (PDF) is now fully COMPLETE** — every PDF descriptor is `available`. See §5 for the Tesseract runtime requirement._
 
 _Earlier 2026-07-17 — **PDF → Image (rasterisation)** (`image.from-pdf`, `imaging/from_pdf.rs`) — the first **native (C-backed) dependency**: `pdfium-render` 0.9 binds to **Pdfium** (Chromium's renderer) at run-time. Renders every page to a bitmap at a chosen DPI (96/150/300, clamped 36–600 → scale = dpi/72) and encodes **PNG or JPEG** (JPEG quality slider), one image per page named `<stem>-page-NN.ext`. Pdfium's bindings are a **process-wide singleton** (`pdfium-render`'s default `thread_safe` feature only lets `Pdfium::new` run once), so the instance is created once via a `OnceLock` (`get_or_bind_pdfium`) and reused for every job; `pdf_to_images(&Pdfium, …)` takes it as a param. Command `image_from_pdf` (channel `image:progress`, `image_cancel`); `pdfToImages()`; `FromPdfPage` (format + DPI button groups). The `pdfium.dll` (win-x64, ~7 MB, build 7947) lives in `src-tauri/resources/` — **git-ignored**, fetched from bblanchon/pdfium-binaries (see §5); bundled via `tauri.conf.json` `bundle.resources`. Runtime lib dir resolved by `resolve_pdfium_dir` (bundled resource → exe dir → dev `resources/`, else system lib). **93 Rust tests pass** (+2 from_pdf, which actually rasterise via the dll and self-skip if it is absent); typecheck/lint/build clean. Next: **AI OCR** (Phase 5) builds on this rasterisation._
 
@@ -115,6 +117,17 @@ Conversion 6.
   usually included; add `ces`, `deu`, … as needed). Without Tesseract, `pdf_ocr`
   returns a friendly "not installed" error; all other tools work. The OCR unit
   tests self-skip when Tesseract (or Pdfium) is absent.
+- **Translation backends (for `translate.text`).** The Translate tool calls one
+  of three HTTP backends via Rust (`reqwest`); pick and configure it in Settings:
+  - **Ollama** (default, free/offline) — install Ollama, run it (serves
+    `http://127.0.0.1:11434`) and `ollama pull llama3.1` (or `qwen2.5`, etc.).
+    Set the model name in Settings. Best Czech quality of the free options.
+  - **DeepL** — paste an API key in Settings (Free vs Pro selectable). Highest
+    quality; the intended default for documents.
+  - **LibreTranslate** — run a self-hosted server (Docker/pip) and set its URL.
+    Lightweight CPU-only fallback.
+  Translation unit tests are network-free (they cover chunking/mapping/guards),
+  so they pass without any backend running.
 - `src-tauri/tauri.conf.json` references desktop icons under `src-tauri/icons/`
   that do not exist yet (only Android XML stubs). `cargo build`/`cargo tauri dev`
   work without them; run `npm run tauri icon <logo.png>` before `tauri build`
@@ -319,8 +332,20 @@ drop-suggestions update automatically — no shell changes.
     PDF→PPT (full layout engine or complex Office-format manipulation, low
     fidelity); PDF→image needs a native PDF rasteriser (e.g. pdfium, C-backed).
     Not pulled in yet — flag to the user before adding.
-- Phase 4 — Real translation backends (secure keys in Rust).
-- Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
+- **Phase 4 — Real translation backends ✅ COMPLETE** (`src-tauri/src/
+  translation/`). Provider-agnostic HTTP engine in Rust (`reqwest`, blocking on
+  `spawn_blocking`): **Ollama** (local LLM, free/offline, default), **DeepL**
+  (API key) and **LibreTranslate** (self-hosted). Chunked by paragraph with
+  per-chunk progress + cancellation on the `translation:progress` channel;
+  command `translate_text` / `translate_cancel`. HTTP is in Rust (not the
+  webview) to dodge CORS on local servers and keep API keys off the frontend.
+  Frontend: `translation-service.ts` + the existing provider pattern rewired to
+  it (`Ollama`/`DeepL`/`LibreTranslate` providers reading live settings), config
+  in `settings-store.ts` + Settings UI, reactive provider in `TranslatePage`.
+  Deferred: secure OS-keychain storage for keys (currently persisted in settings)
+  and `translate.document` (whole-file translation) — still `planned`.
+- Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search) — OpenAI via
+  the same HTTP-in-Rust pattern established in Phase 4.
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.
 
 ### PDF engine conventions (Phase 1)

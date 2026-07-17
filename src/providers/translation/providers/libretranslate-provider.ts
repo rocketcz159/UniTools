@@ -5,15 +5,13 @@ import type {
   TranslationProviderInfo,
 } from "../types";
 import { ok, err, type Result } from "@/types";
-
-export interface LibreTranslateConfig {
-  endpoint: string;
-  apiKey?: string;
-}
+import { useSettingsStore } from "@/store/settings-store";
+import { translateText } from "@/services/translation/translation-service";
 
 /**
- * Open-source, self-hostable translation backend. A good default because it can
- * run fully offline against a local server.
+ * Open-source, self-hostable translation backend. A lightweight, CPU-only
+ * option that runs fully offline against a local server. The HTTP call is made
+ * in Rust to avoid CORS on the local endpoint.
  */
 export class LibreTranslateProvider extends BaseTranslationProvider {
   readonly info: TranslationProviderInfo = {
@@ -23,50 +21,43 @@ export class LibreTranslateProvider extends BaseTranslationProvider {
     offline: true,
   };
 
-  constructor(private readonly config: LibreTranslateConfig) {
-    super();
-  }
-
   isConfigured(): boolean {
-    return Boolean(this.config.endpoint);
+    return Boolean(useSettingsStore.getState().libreEndpoint);
   }
 
   async translate(
     request: TranslateRequest,
   ): Promise<Result<TranslateResponse>> {
-    if (!this.isConfigured()) return this.notConfigured();
+    const settings = useSettingsStore.getState();
+    if (!settings.libreEndpoint) {
+      return err({
+        code: "provider/not-configured",
+        message: "Set the LibreTranslate server URL in Settings.",
+      });
+    }
     try {
-      const res = await fetch(`${this.config.endpoint}/translate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          q: request.text,
-          source: request.source,
-          target: request.target,
-          format: request.format === "html" ? "html" : "text",
-          api_key: this.config.apiKey,
-        }),
+      const output = await translateText({
+        config: {
+          provider: "libretranslate",
+          endpoint: settings.libreEndpoint,
+          apiKey: settings.libreApiKey || undefined,
+        },
+        text: request.text,
+        source: request.source,
+        target: request.target,
+        format: request.format,
+        onProgress: (ratio) => request.onProgress?.({ ratio }),
         signal: request.signal,
       });
-      if (!res.ok) {
-        return err({
-          code: "provider/http-error",
-          message: `LibreTranslate returned ${res.status}`,
-        });
-      }
-      const data = (await res.json()) as {
-        translatedText: string;
-        detectedLanguage?: { language: string };
-      };
       return ok({
-        text: data.translatedText,
-        detectedSource: data.detectedLanguage?.language,
+        text: output.text,
+        detectedSource: output.detectedSource ?? undefined,
         provider: this.info.id,
       });
     } catch (cause) {
       return err({
-        code: "provider/network",
-        message: "Failed to reach LibreTranslate.",
+        code: "provider/translate",
+        message: cause instanceof Error ? cause.message : "Translation failed.",
         cause,
       });
     }

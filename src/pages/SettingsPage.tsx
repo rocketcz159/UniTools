@@ -126,7 +126,10 @@ export default function SettingsPage() {
             <select
               className={selectClass}
               value={s.translationProviderId}
-              onChange={(e) => s.setTranslationProvider(e.target.value)}
+              onChange={(e) => {
+                s.setTranslationProvider(e.target.value);
+                translationRegistry.setActive(e.target.value);
+              }}
             >
               {providers.map((p) => (
                 <option key={p.info.id} value={p.info.id}>
@@ -135,6 +138,88 @@ export default function SettingsPage() {
               ))}
             </select>
           </Row>
+
+          {s.translationProviderId === "ollama" && (
+            <>
+              <Row
+                title="Ollama server"
+                description="URL of your local Ollama instance."
+              >
+                <Input
+                  className="w-56"
+                  placeholder="http://127.0.0.1:11434"
+                  value={s.ollamaEndpoint}
+                  onChange={(e) => s.setOllamaEndpoint(e.target.value)}
+                />
+              </Row>
+              <Row
+                title="Ollama model"
+                description="A pulled model, e.g. llama3.1 or qwen2.5."
+              >
+                <Input
+                  className="w-56"
+                  placeholder="llama3.1"
+                  value={s.ollamaModel}
+                  onChange={(e) => s.setOllamaModel(e.target.value)}
+                />
+              </Row>
+            </>
+          )}
+
+          {s.translationProviderId === "deepl" && (
+            <>
+              <Row title="DeepL API key" description="Kept private — sent only from Rust.">
+                <Input
+                  type="password"
+                  className="w-56"
+                  placeholder="xxxxxxxx-xxxx-…"
+                  value={s.deeplApiKey}
+                  onChange={(e) => s.setDeeplApiKey(e.target.value)}
+                />
+              </Row>
+              <Row title="DeepL plan" description="Free or Pro API endpoint.">
+                <select
+                  className={selectClass}
+                  value={s.deeplPlan}
+                  onChange={(e) =>
+                    s.setDeeplPlan(e.target.value as "free" | "pro")
+                  }
+                >
+                  <option value="free">Free</option>
+                  <option value="pro">Pro</option>
+                </select>
+              </Row>
+            </>
+          )}
+
+          {s.translationProviderId === "libretranslate" && (
+            <>
+              <Row
+                title="LibreTranslate server"
+                description="URL of your self-hosted instance."
+              >
+                <Input
+                  className="w-56"
+                  placeholder="http://127.0.0.1:5000"
+                  value={s.libreEndpoint}
+                  onChange={(e) => s.setLibreEndpoint(e.target.value)}
+                />
+              </Row>
+              <Row
+                title="LibreTranslate API key"
+                description="Optional, if your instance requires one."
+              >
+                <Input
+                  type="password"
+                  className="w-56"
+                  placeholder="optional"
+                  value={s.libreApiKey}
+                  onChange={(e) => s.setLibreApiKey(e.target.value)}
+                />
+              </Row>
+            </>
+          )}
+
           <Row
             title="AI provider"
             description="Used for summaries, OCR and chat-over-document (coming soon)."

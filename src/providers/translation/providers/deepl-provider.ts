@@ -4,18 +4,14 @@ import type {
   TranslateResponse,
   TranslationProviderInfo,
 } from "../types";
-import type { Result } from "@/types";
-
-export interface DeepLConfig {
-  apiKey?: string;
-  /** Free tier uses api-free.deepl.com, Pro uses api.deepl.com. */
-  plan?: "free" | "pro";
-}
+import { ok, err, type Result } from "@/types";
+import { useSettingsStore } from "@/store/settings-store";
+import { translateText } from "@/services/translation/translation-service";
 
 /**
- * DeepL backend. High quality for CS<->EN. Implementation is intentionally a
- * thin, well-typed stub: the network call is wired in a future phase behind the
- * Tauri HTTP client to avoid exposing the key to the webview.
+ * DeepL backend — the highest-quality option for CS<->EN and the default for
+ * documents. Requires an API key, which is read from Settings and sent only to
+ * the Rust HTTP client (never exposed to the webview).
  */
 export class DeepLProvider extends BaseTranslationProvider {
   readonly info: TranslationProviderInfo = {
@@ -25,19 +21,40 @@ export class DeepLProvider extends BaseTranslationProvider {
     offline: false,
   };
 
-  constructor(private readonly config: DeepLConfig = {}) {
-    super();
-  }
-
   isConfigured(): boolean {
-    return Boolean(this.config.apiKey);
+    return Boolean(useSettingsStore.getState().deeplApiKey);
   }
 
   async translate(
-    _request: TranslateRequest,
+    request: TranslateRequest,
   ): Promise<Result<TranslateResponse>> {
-    if (!this.isConfigured()) return this.notConfigured();
-    // Phase 2: perform the request via the Rust HTTP client.
-    return this.notConfigured();
+    const settings = useSettingsStore.getState();
+    if (!settings.deeplApiKey) return this.notConfigured();
+    try {
+      const output = await translateText({
+        config: {
+          provider: "deepl",
+          apiKey: settings.deeplApiKey,
+          plan: settings.deeplPlan,
+        },
+        text: request.text,
+        source: request.source,
+        target: request.target,
+        format: request.format,
+        onProgress: (ratio) => request.onProgress?.({ ratio }),
+        signal: request.signal,
+      });
+      return ok({
+        text: output.text,
+        detectedSource: output.detectedSource ?? undefined,
+        provider: this.info.id,
+      });
+    } catch (cause) {
+      return err({
+        code: "provider/translate",
+        message: cause instanceof Error ? cause.message : "Translation failed.",
+        cause,
+      });
+    }
   }
 }

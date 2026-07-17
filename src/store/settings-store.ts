@@ -15,6 +15,18 @@ export interface SettingsState {
   maxConcurrentJobs: number;
   translationProviderId: string;
   aiProviderId: string;
+  /** Base URL of the local Ollama server. */
+  ollamaEndpoint: string;
+  /** Ollama model used for translation (e.g. `llama3.1`). */
+  ollamaModel: string;
+  /** DeepL API key (empty => DeepL unavailable). */
+  deeplApiKey: string;
+  /** DeepL plan selecting the API host. */
+  deeplPlan: "free" | "pro";
+  /** Base URL of a self-hosted LibreTranslate server. */
+  libreEndpoint: string;
+  /** Optional LibreTranslate API key. */
+  libreApiKey: string;
   /** Keyboard shortcuts keyed by command id. */
   shortcuts: Record<string, string>;
 
@@ -26,6 +38,12 @@ export interface SettingsState {
   setMaxConcurrentJobs: (value: number) => void;
   setTranslationProvider: (id: string) => void;
   setAiProvider: (id: string) => void;
+  setOllamaEndpoint: (value: string) => void;
+  setOllamaModel: (value: string) => void;
+  setDeeplApiKey: (value: string) => void;
+  setDeeplPlan: (value: "free" | "pro") => void;
+  setLibreEndpoint: (value: string) => void;
+  setLibreApiKey: (value: string) => void;
   setShortcut: (commandId: string, keys: string) => void;
 }
 
@@ -45,8 +63,14 @@ export const useSettingsStore = create<SettingsState>()(
       autoUpdate: true,
       hardwareAcceleration: true,
       maxConcurrentJobs: 2,
-      translationProviderId: "mock",
+      translationProviderId: "ollama",
       aiProviderId: "",
+      ollamaEndpoint: "http://127.0.0.1:11434",
+      ollamaModel: "llama3.1",
+      deeplApiKey: "",
+      deeplPlan: "free",
+      libreEndpoint: "http://127.0.0.1:5000",
+      libreApiKey: "",
       shortcuts: DEFAULT_SHORTCUTS,
 
       setTheme: (theme) => set({ theme }),
@@ -59,6 +83,12 @@ export const useSettingsStore = create<SettingsState>()(
       setTranslationProvider: (translationProviderId) =>
         set({ translationProviderId }),
       setAiProvider: (aiProviderId) => set({ aiProviderId }),
+      setOllamaEndpoint: (ollamaEndpoint) => set({ ollamaEndpoint }),
+      setOllamaModel: (ollamaModel) => set({ ollamaModel }),
+      setDeeplApiKey: (deeplApiKey) => set({ deeplApiKey }),
+      setDeeplPlan: (deeplPlan) => set({ deeplPlan }),
+      setLibreEndpoint: (libreEndpoint) => set({ libreEndpoint }),
+      setLibreApiKey: (libreApiKey) => set({ libreApiKey }),
       setShortcut: (commandId, keys) =>
         set((s) => ({ shortcuts: { ...s.shortcuts, [commandId]: keys } })),
     }),
