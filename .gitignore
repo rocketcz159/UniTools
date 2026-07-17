@@ -13,10 +13,14 @@ build/
 src-tauri/target/
 src-tauri/gen/
 
-# Bundled native libraries (fetched, not committed — see PROJECT_CONTEXT.md)
+# Bundled native libraries / tools (fetched, not committed — see PROJECT_CONTEXT.md)
 src-tauri/resources/pdfium.dll
 src-tauri/resources/libpdfium.so
 src-tauri/resources/libpdfium.dylib
+# Bundled Tesseract OCR (portable exe + DLLs + language data)
+src-tauri/resources/tesseract.exe
+src-tauri/resources/*.dll
+src-tauri/resources/tessdata/
 
 # Editor / OS
 .vscode/*

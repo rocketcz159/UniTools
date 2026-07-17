@@ -63,7 +63,7 @@ export const useSettingsStore = create<SettingsState>()(
       autoUpdate: true,
       hardwareAcceleration: true,
       maxConcurrentJobs: 2,
-      translationProviderId: "ollama",
+      translationProviderId: "mymemory",
       aiProviderId: "",
       ollamaEndpoint: "http://127.0.0.1:11434",
       ollamaModel: "llama3.1",

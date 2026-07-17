@@ -11,6 +11,10 @@ use super::translate::{ChunkResult, TranslateConfig};
 
 const DEFAULT_OLLAMA_ENDPOINT: &str = "http://127.0.0.1:11434";
 const DEFAULT_LIBRE_ENDPOINT: &str = "http://127.0.0.1:5000";
+const MYMEMORY_ENDPOINT: &str = "https://api.mymemory.translated.net/get";
+/// MyMemory's anonymous tier limits a single request's `q` to ~500 bytes, so
+/// long paragraphs are split into smaller pieces on word boundaries.
+const MYMEMORY_MAX_BYTES: usize = 480;
 
 /// Human-readable language name for the Ollama prompt (`cs` → `Czech`).
 fn language_name(code: &str) -> &str {
@@ -249,9 +253,127 @@ pub(crate) fn libre_translate(
     })
 }
 
+/// MyMemory needs an explicit source language, so `auto` is inferred as the
+/// other language of the CS/EN pair (falling back to English).
+fn infer_source(target: &str) -> &str {
+    match target {
+        "cs" => "en",
+        "en" => "cs",
+        _ => "en",
+    }
+}
+
+/// Splits `text` into pieces no larger than `max_bytes`, breaking on whitespace
+/// so words stay intact. A single word longer than the limit is kept whole.
+fn split_by_bytes(text: &str, max_bytes: usize) -> Vec<String> {
+    let mut pieces = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let extra = if current.is_empty() { 0 } else { 1 };
+        if !current.is_empty() && current.len() + extra + word.len() > max_bytes {
+            pieces.push(std::mem::take(&mut current));
+        }
+        if !current.is_empty() {
+            current.push(' ');
+        }
+        current.push_str(word);
+    }
+    if !current.is_empty() {
+        pieces.push(current);
+    }
+    pieces
+}
+
+/// Sends a single (already size-bounded) request to MyMemory.
+fn mymemory_request(
+    client: &Client,
+    piece: &str,
+    source: &str,
+    target: &str,
+) -> Result<String, String> {
+    let langpair = format!("{source}|{target}");
+    let response = client
+        .get(MYMEMORY_ENDPOINT)
+        .query(&[("q", piece), ("langpair", langpair.as_str())])
+        .send()
+        .map_err(|error| format!("Could not reach the translation service: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Translation service returned HTTP {}.", response.status()));
+    }
+
+    let value: Value = response
+        .json()
+        .map_err(|error| format!("Invalid response from the translation service: {error}"))?;
+    let status = value
+        .get("responseStatus")
+        .and_then(|status| status.as_i64().or_else(|| status.as_str().and_then(|s| s.parse().ok())))
+        .unwrap_or(0);
+    if status != 200 {
+        let detail = value
+            .get("responseDetails")
+            .and_then(Value::as_str)
+            .unwrap_or("daily limit reached or invalid request");
+        return Err(format!("Free translation limit: {detail}"));
+    }
+
+    value
+        .get("responseData")
+        .and_then(|data| data.get("translatedText"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| "The translation service did not return a translation.".to_string())
+}
+
+/// Translates one chunk with the free, keyless MyMemory service. Used as the
+/// zero-setup default so translation works for any user out of the box (online,
+/// rate-limited); Ollama/DeepL are the private/offline upgrades.
+pub(crate) fn mymemory_translate(
+    client: &Client,
+    chunk: &str,
+    source: &str,
+    target: &str,
+) -> Result<ChunkResult, String> {
+    let effective_source = if source == "auto" {
+        infer_source(target)
+    } else {
+        source
+    };
+
+    let pieces = split_by_bytes(chunk, MYMEMORY_MAX_BYTES);
+    let mut translated: Vec<String> = Vec::with_capacity(pieces.len());
+    for piece in &pieces {
+        translated.push(mymemory_request(client, piece, effective_source, target)?);
+    }
+
+    Ok(ChunkResult {
+        text: translated.join(" "),
+        detected_source: Some(effective_source.to_string()),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn infers_source_from_target() {
+        assert_eq!(infer_source("cs"), "en");
+        assert_eq!(infer_source("en"), "cs");
+        assert_eq!(infer_source("de"), "en");
+    }
+
+    #[test]
+    fn splits_long_text_under_the_byte_limit() {
+        let text = "one two three four five six seven eight nine ten";
+        let pieces = split_by_bytes(text, 12);
+        assert!(pieces.iter().all(|piece| piece.len() <= 12));
+        assert_eq!(pieces.join(" "), text);
+    }
+
+    #[test]
+    fn short_text_stays_a_single_piece() {
+        assert_eq!(split_by_bytes("hello world", 480), vec!["hello world"]);
+    }
 
     #[test]
     fn maps_language_names() {

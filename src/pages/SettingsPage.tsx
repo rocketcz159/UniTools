@@ -139,6 +139,15 @@ export default function SettingsPage() {
             </select>
           </Row>
 
+          {s.translationProviderId === "mymemory" && (
+            <Row
+              title="Free online translation"
+              description="Works instantly, no setup. Online and rate-limited — switch to Ollama (offline) or DeepL (best quality) for heavy use."
+            >
+              <Badge variant="secondary">No key needed</Badge>
+            </Row>
+          )}
+
           {s.translationProviderId === "ollama" && (
             <>
               <Row

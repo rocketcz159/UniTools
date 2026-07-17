@@ -9,6 +9,7 @@ export * from "./providers/libretranslate-provider";
 
 import { translationRegistry } from "./registry";
 import { MockTranslationProvider } from "./providers/mock-provider";
+import { MyMemoryProvider } from "./providers/mymemory-provider";
 import { OllamaProvider } from "./providers/ollama-provider";
 import { DeepLProvider } from "./providers/deepl-provider";
 import { LibreTranslateProvider } from "./providers/libretranslate-provider";
@@ -21,6 +22,7 @@ import { useSettingsStore } from "@/store/settings-store";
  * immediately without re-registering.
  */
 export function bootstrapTranslationProviders(): void {
+  translationRegistry.register(new MyMemoryProvider());
   translationRegistry.register(new OllamaProvider());
   translationRegistry.register(new DeepLProvider());
   translationRegistry.register(new LibreTranslateProvider());

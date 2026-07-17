@@ -114,6 +114,7 @@ fn translate_chunk(
     format: Option<&str>,
 ) -> Result<ChunkResult, String> {
     match config.provider.as_str() {
+        "mymemory" => backends::mymemory_translate(client, chunk, source, target),
         "ollama" => backends::ollama_translate(client, config, chunk, source, target),
         "deepl" => backends::deepl_translate(client, config, chunk, source, target, format),
         "libretranslate" => {
