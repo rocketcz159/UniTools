@@ -10,8 +10,8 @@ use reqwest::blocking::Client;
 use tauri::AppHandle;
 
 use super::{
-    chat_over_document, clear_cancel, emit_progress, is_cancelled, request_cancel,
-    summarize_document, AiConfig, ChatMessage, ChatOutput, SummarizeOutput,
+    chat_over_document, clear_cancel, emit_progress, extract_tables, is_cancelled, request_cancel,
+    summarize_document, AiConfig, ChatMessage, ChatOutput, SummarizeOutput, TablesOutput,
 };
 
 /// Generous timeout: a large document or a local LLM can take a while.
@@ -81,6 +81,26 @@ pub async fn ai_chat(
             &language,
             || is_cancelled(&cancel_job),
         )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Extracts tabular data from `text` as CSV using the configured backend.
+#[tauri::command]
+pub async fn ai_extract_tables(
+    job_id: String,
+    config: AiConfig,
+    text: String,
+) -> Result<TablesOutput, String> {
+    let cancel_job = job_id.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let client = build_client()?;
+        extract_tables(&client, &config, &text, || is_cancelled(&cancel_job))
     })
     .await
     .map_err(|error| error.to_string())?;

@@ -51,6 +51,11 @@ export interface OcrRequest {
   language?: string;
 }
 
+export interface ExtractTablesRequest {
+  text: string;
+  signal?: AbortSignal;
+}
+
 /**
  * The single seam through which every AI feature (summaries, chat-over-doc,
  * OCR, table extraction, semantic search, image-to-text) is delivered. Keeping
@@ -62,4 +67,6 @@ export interface AIProvider {
   summarize(req: SummarizeRequest): Promise<Result<string>>;
   chat(req: ChatRequest): Promise<Result<string>>;
   ocr(req: OcrRequest): Promise<Result<string>>;
+  /** Extracts tabular data from text, returning CSV. */
+  extractTables(req: ExtractTablesRequest): Promise<Result<string>>;
 }

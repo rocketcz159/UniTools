@@ -381,7 +381,13 @@ drop-suggestions update automatically — no shell changes.
     generalised to a message list (`backends::send_chat`). Command `ai_chat`;
     `chatOverDocument()`; `OpenAIProvider.chat()`; `ChatPage` (context pane +
     conversation bubbles, Enter-to-send, Stop/Clear). 6 network-free tests.
-  - **Extract tables** `ai.extract-tables` (`planned`) — structured tables → CSV.
+  - **Extract tables ✅** `ai.extract-tables` (`ai/tables.rs`) — one request asks
+    the model to return RFC 4180 CSV; output is defensively de-fenced (strips a
+    ```` ```csv ```` wrapper) and input truncated at 24k chars (shared
+    `ai/util.rs` `truncate_on_char_boundary`, also used by chat). Command
+    `ai_extract_tables`; `extractTables()`; `OpenAIProvider.extractTables()` (new
+    interface method, `capability extractTables: true`); `ExtractTablesPage`
+    (text in → CSV out, copy). 5 tests + 2 util tests.
   - Settings: `aiProviderId` (default `openai`), `aiEndpoint`, `aiModel`,
     `aiApiKey` + a Settings → AI section (key hidden for local endpoints).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.

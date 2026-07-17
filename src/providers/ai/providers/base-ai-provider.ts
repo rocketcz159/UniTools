@@ -2,6 +2,7 @@ import type {
   AIProvider,
   AIProviderInfo,
   ChatRequest,
+  ExtractTablesRequest,
   OcrRequest,
   SummarizeRequest,
 } from "../types";
@@ -27,6 +28,10 @@ export abstract class BaseAIProvider implements AIProvider {
 
   async ocr(_req: OcrRequest): Promise<Result<string>> {
     return this.notSupported("OCR");
+  }
+
+  async extractTables(_req: ExtractTablesRequest): Promise<Result<string>> {
+    return this.notSupported("table extraction");
   }
 
   protected notConfigured(): Result<string> {

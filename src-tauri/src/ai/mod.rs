@@ -15,11 +15,14 @@ pub mod commands;
 mod backends;
 mod chat;
 mod summarize;
+mod tables;
+mod util;
 
 use tauri::AppHandle;
 
 pub use chat::{chat_over_document, ChatMessage, ChatOutput};
 pub use summarize::{summarize_document, AiConfig, SummarizeOutput};
+pub use tables::{extract_tables, TablesOutput};
 
 // Cancellation is shared across every engine; re-export it for the command layer.
 pub use crate::jobs::{clear_cancel, is_cancelled, request_cancel};

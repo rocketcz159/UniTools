@@ -80,6 +80,7 @@ pub fn run() {
             translation::commands::translate_cancel,
             ai::commands::ai_summarize,
             ai::commands::ai_chat,
+            ai::commands::ai_extract_tables,
             ai::commands::ai_cancel
         ])
         .run(tauri::generate_context!())

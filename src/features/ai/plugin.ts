@@ -5,6 +5,7 @@ import { bootstrapAiProviders } from "@/providers/ai";
 
 const SummarizePage = lazy(() => import("./pages/SummarizePage"));
 const ChatPage = lazy(() => import("./pages/ChatPage"));
+const ExtractTablesPage = lazy(() => import("./pages/ExtractTablesPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -36,13 +37,14 @@ const tools: ToolDescriptor[] = [
   {
     id: "ai.extract-tables",
     title: "Extract tables",
-    description: "Pull structured tables out of documents into CSV.",
+    description: "Pull structured tables out of text into CSV.",
     category: "ai",
     icon: Table,
     route: "/ai/extract-tables",
-    accepts: ["document", "pdf"],
-    keywords: ["tables", "extract", "csv", "structured"],
-    status: "planned",
+    accepts: ["text", "document"],
+    keywords: ["tables", "extract", "csv", "structured", "table"],
+    status: "available",
+    component: ExtractTablesPage,
   },
 ];
 

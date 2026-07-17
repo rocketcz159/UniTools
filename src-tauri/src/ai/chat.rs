@@ -14,6 +14,7 @@ use serde_json::json;
 
 use super::backends;
 use super::summarize::{language_name, AiConfig};
+use super::util::truncate_on_char_boundary;
 
 const CANCELLED: &str = "Operation cancelled.";
 /// Upper bound on inlined document characters to stay within the context window.
@@ -43,16 +44,14 @@ fn language_clause(language: &str) -> String {
     }
 }
 
-/// Truncates `text` to at most `max_chars` on a char boundary, appending a note.
+/// Truncates `text` to at most `max_chars` on a char boundary, appending a note
+/// when anything was dropped.
 fn truncate_context(text: &str, max_chars: usize) -> String {
-    if text.len() <= max_chars {
+    let kept = truncate_on_char_boundary(text, max_chars);
+    if kept.len() == text.len() {
         return text.to_string();
     }
-    let mut end = max_chars;
-    while end > 0 && !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    format!("{}\n\n[... document truncated ...]", &text[..end])
+    format!("{kept}\n\n[... document truncated ...]")
 }
 
 /// Builds the grounding system prompt from the optional document context.

@@ -1,9 +1,15 @@
 import { BaseAIProvider } from "./base-ai-provider";
-import type { AIProviderInfo, ChatRequest, SummarizeRequest } from "../types";
+import type {
+  AIProviderInfo,
+  ChatRequest,
+  ExtractTablesRequest,
+  SummarizeRequest,
+} from "../types";
 import { ok, err, type Result } from "@/types";
 import { useSettingsStore } from "@/store/settings-store";
 import {
   chatOverDocument,
+  extractTables,
   summarizeText,
   type AiBackendConfig,
   type ChatTurn,
@@ -30,7 +36,7 @@ export class OpenAIProvider extends BaseAIProvider {
       summarize: true,
       chat: true,
       ocr: false,
-      extractTables: false,
+      extractTables: true,
       search: false,
       imageToText: false,
     },
@@ -94,6 +100,25 @@ export class OpenAIProvider extends BaseAIProvider {
       return err({
         code: "provider/chat",
         message: cause instanceof Error ? cause.message : "Chat failed.",
+        cause,
+      });
+    }
+  }
+
+  async extractTables(req: ExtractTablesRequest): Promise<Result<string>> {
+    if (!this.isConfigured()) return this.notConfigured();
+    try {
+      const output = await extractTables({
+        config: this.backendConfig(),
+        text: req.text,
+        signal: req.signal,
+      });
+      return ok(output.csv);
+    } catch (cause) {
+      return err({
+        code: "provider/extract-tables",
+        message:
+          cause instanceof Error ? cause.message : "Table extraction failed.",
         cause,
       });
     }

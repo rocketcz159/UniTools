@@ -36,6 +36,11 @@ export interface ChatOutput {
   text: string;
 }
 
+/** Result returned by the extract-tables command. */
+export interface TablesOutput {
+  csv: string;
+}
+
 interface ProgressPayload {
   jobId: string;
   done: number;
@@ -126,6 +131,39 @@ export async function chatOverDocument(
       messages: params.messages,
       context: params.context,
       language: params.language,
+    });
+  } finally {
+    params.signal?.removeEventListener("abort", forwardCancel);
+  }
+}
+
+export interface ExtractTablesParams {
+  config: AiBackendConfig;
+  text: string;
+  signal?: AbortSignal;
+}
+
+/** Extracts tabular data from text as CSV (desktop only). */
+export async function extractTables(
+  params: ExtractTablesParams,
+): Promise<TablesOutput> {
+  if (!isTauriRuntime()) {
+    throw new Error("AI features are only available in the desktop app.");
+  }
+
+  const { invoke } = await import("@tauri-apps/api/core");
+  const jobId = crypto.randomUUID();
+
+  const forwardCancel = () => {
+    void invoke("ai_cancel", { jobId });
+  };
+  params.signal?.addEventListener("abort", forwardCancel);
+
+  try {
+    return await invoke<TablesOutput>("ai_extract_tables", {
+      jobId,
+      config: params.config,
+      text: params.text,
     });
   } finally {
     params.signal?.removeEventListener("abort", forwardCancel);
