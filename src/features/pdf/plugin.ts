@@ -18,6 +18,7 @@ const SplitPdfPage = lazy(() => import("./pages/SplitPdfPage"));
 const RotatePdfPage = lazy(() => import("./pages/RotatePdfPage"));
 const OrganizePdfPage = lazy(() => import("./pages/OrganizePdfPage"));
 const CompressPdfPage = lazy(() => import("./pages/CompressPdfPage"));
+const ExtractPdfPage = lazy(() => import("./pages/ExtractPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -91,7 +92,9 @@ const tools: ToolDescriptor[] = [
     icon: FileOutput,
     route: "/pdf/extract",
     accepts: ["pdf"],
-    status: "planned",
+    keywords: ["extract", "pages", "subset", "pull"],
+    status: "available",
+    component: ExtractPdfPage,
   },
   {
     id: "pdf.watermark",

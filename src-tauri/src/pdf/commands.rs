@@ -7,10 +7,10 @@
 use tauri::AppHandle;
 
 use super::{
-    clear_cancel, compress_document, count_pages, emit_progress, extract_text_document,
-    is_cancelled, merge_documents, organize_document, pdf_to_word_document, request_cancel,
-    rotate_document, split_document, CompressLevel, CompressResult, ExtractTextResult, PageRange,
-    TextFormat, WordResult,
+    clear_cancel, compress_document, count_pages, emit_progress, extract_pages,
+    extract_text_document, is_cancelled, merge_documents, organize_document, pdf_to_word_document,
+    request_cancel, rotate_document, split_document, CompressLevel, CompressResult,
+    ExtractTextResult, PageRange, TextFormat, WordResult,
 };
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
@@ -122,6 +122,36 @@ pub async fn pdf_organize(
             &input,
             &output,
             &order,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome.map(|()| result_path)
+}
+
+/// Extracts the pages covered by `ranges` from `input` into a single PDF at
+/// `output`, keeping their original order.
+#[tauri::command]
+pub async fn pdf_extract(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    ranges: Vec<PageRange>,
+) -> Result<String, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let result_path = output.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        extract_pages(
+            &input,
+            &output,
+            &ranges,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )

@@ -143,6 +143,32 @@ export function splitPdf(params: SplitPdfParams): Promise<string[]> {
   });
 }
 
+export interface ExtractPdfParams {
+  /** Absolute path of the PDF to extract from. */
+  input: string;
+  /** Absolute destination path for the extracted document. */
+  output: string;
+  /** Ranges of pages to pull into the new PDF (must not be empty). */
+  ranges: PageRange[];
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Pulls the selected page ranges into a single new PDF (kept in document order),
+ * returning the output path.
+ */
+export function extractPdf(params: ExtractPdfParams): Promise<string> {
+  return runPdfCommand<string>({
+    command: "pdf_extract",
+    args: { input: params.input, output: params.output, ranges: params.ranges },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 export interface RotatePdfParams {
   /** Absolute path of the PDF to rotate. */
   input: string;

@@ -8,6 +8,7 @@
 
 pub mod commands;
 mod compress;
+mod extract;
 mod extract_text;
 mod info;
 mod merge;
@@ -19,6 +20,7 @@ mod to_word;
 use tauri::AppHandle;
 
 pub use compress::{compress_document, CompressLevel, CompressResult};
+pub use extract::extract_pages;
 pub use extract_text::{extract_text_document, ExtractTextResult, TextFormat};
 pub use info::count_pages;
 pub use merge::merge_documents;
