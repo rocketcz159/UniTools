@@ -3,14 +3,16 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { pluginRegistry } from "@/core/plugins/registry";
+import { useI18n } from "@/hooks/use-i18n";
 
 export default function AboutPage() {
   const plugins = pluginRegistry.getPlugins();
   const toolCount = pluginRegistry.getTools().length;
+  const { t } = useI18n();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="About UniTools" />
+      <PageHeader title={t("about.title")} />
 
       <Card>
         <CardContent className="flex items-center gap-4 p-6">
@@ -20,12 +22,12 @@ export default function AboutPage() {
           <div>
             <h2 className="text-xl font-semibold">UniTools</h2>
             <p className="text-sm text-muted-foreground">
-              A unified, modern desktop utility suite.
+              {t("about.tagline")}
             </p>
             <div className="mt-2 flex items-center gap-2">
               <Badge variant="secondary">v0.1.0</Badge>
               <Badge variant="outline">Tauri + React</Badge>
-              <Badge variant="outline">{toolCount} tools</Badge>
+              <Badge variant="outline">{t("about.toolsBadge", { count: toolCount })}</Badge>
             </div>
           </div>
         </CardContent>
@@ -33,7 +35,7 @@ export default function AboutPage() {
 
       <Card>
         <CardContent className="p-6">
-          <h3 className="mb-3 text-sm font-semibold">Installed plugins</h3>
+          <h3 className="mb-3 text-sm font-semibold">{t("about.installedPlugins")}</h3>
           <div className="space-y-2">
             {plugins.map((p) => (
               <div
@@ -56,8 +58,8 @@ export default function AboutPage() {
       <Card>
         <CardContent className="flex items-center justify-between p-6 text-sm text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            Built with <Heart className="h-4 w-4 text-red-500" /> using open
-            source
+            {t("about.builtWith")} <Heart className="h-4 w-4 text-red-500" />{" "}
+            {t("about.openSource")}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Github className="h-4 w-4" /> unitools

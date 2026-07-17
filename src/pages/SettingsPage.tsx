@@ -11,6 +11,7 @@ import {
 } from "@/store/settings-store";
 import { translationRegistry } from "@/providers/translation";
 import { aiRegistry } from "@/providers/ai";
+import { useI18n } from "@/hooks/use-i18n";
 
 function Row({
   title,
@@ -42,32 +43,33 @@ export default function SettingsPage() {
   const providers = translationRegistry.list();
   const aiProviders = aiRegistry.list();
   const aiEndpointIsLocal = /127\.0\.0\.1|localhost|\[::1\]/.test(s.aiEndpoint);
+  const { t } = useI18n();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Settings" description="Configure UniTools to your liking." />
+      <PageHeader title={t("settings.title")} description={t("settings.description")} />
 
       <Card>
         <CardContent className="divide-y p-4">
-          <p className="pb-2 text-sm font-semibold">Appearance</p>
-          <Row title="Theme" description="Light, dark or follow the system.">
+          <p className="pb-2 text-sm font-semibold">{t("settings.appearance")}</p>
+          <Row title={t("settings.theme")} description={t("settings.themeDesc")}>
             <select
               className={selectClass}
               value={s.theme}
               onChange={(e) => s.setTheme(e.target.value as ThemeMode)}
             >
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="system">System</option>
+              <option value="light">{t("theme.light")}</option>
+              <option value="dark">{t("theme.dark")}</option>
+              <option value="system">{t("theme.system")}</option>
             </select>
           </Row>
-          <Row title="Language" description="Interface language.">
+          <Row title={t("settings.language")} description={t("settings.languageDesc")}>
             <select
               className={selectClass}
               value={s.language}
               onChange={(e) => s.setLanguage(e.target.value as UILanguage)}
             >
-              <option value="system">System</option>
+              <option value="system">{t("settings.languageSystem")}</option>
               <option value="cs">Čeština</option>
               <option value="en">English</option>
             </select>
@@ -77,10 +79,10 @@ export default function SettingsPage() {
 
       <Card>
         <CardContent className="divide-y p-4">
-          <p className="pb-2 text-sm font-semibold">Files & performance</p>
+          <p className="pb-2 text-sm font-semibold">{t("settings.filesPerf")}</p>
           <Row
-            title="Default output folder"
-            description="Where produced files are saved. Empty = ask each time."
+            title={t("settings.outputDir")}
+            description={t("settings.outputDirDesc")}
           >
             <Input
               className="w-56"
@@ -90,8 +92,8 @@ export default function SettingsPage() {
             />
           </Row>
           <Row
-            title="Concurrent jobs"
-            description="How many operations run at once."
+            title={t("settings.concurrent")}
+            description={t("settings.concurrentDesc")}
           >
             <Input
               type="number"
@@ -105,15 +107,15 @@ export default function SettingsPage() {
             />
           </Row>
           <Row
-            title="Hardware acceleration"
-            description="Use the GPU for image and PDF rendering."
+            title={t("settings.hwAccel")}
+            description={t("settings.hwAccelDesc")}
           >
             <Switch
               checked={s.hardwareAcceleration}
               onCheckedChange={s.setHardwareAcceleration}
             />
           </Row>
-          <Row title="Automatic updates" description="Keep UniTools up to date.">
+          <Row title={t("settings.autoUpdate")} description={t("settings.autoUpdateDesc")}>
             <Switch checked={s.autoUpdate} onCheckedChange={s.setAutoUpdate} />
           </Row>
         </CardContent>
@@ -121,10 +123,10 @@ export default function SettingsPage() {
 
       <Card>
         <CardContent className="divide-y p-4">
-          <p className="pb-2 text-sm font-semibold">AI & translation</p>
+          <p className="pb-2 text-sm font-semibold">{t("settings.aiTranslation")}</p>
           <Row
-            title="Translation provider"
-            description="Swap backends without changing any tool."
+            title={t("settings.translationProvider")}
+            description={t("settings.translationProviderDesc")}
           >
             <select
               className={selectClass}
@@ -144,18 +146,18 @@ export default function SettingsPage() {
 
           {s.translationProviderId === "mymemory" && (
             <Row
-              title="Free online translation"
-              description="Works instantly, no setup. Online and rate-limited — switch to Ollama (offline) or DeepL (best quality) for heavy use."
+              title={t("settings.freeOnline")}
+              description={t("settings.freeOnlineDesc")}
             >
-              <Badge variant="secondary">No key needed</Badge>
+              <Badge variant="secondary">{t("settings.noKeyNeeded")}</Badge>
             </Row>
           )}
 
           {s.translationProviderId === "ollama" && (
             <>
               <Row
-                title="Ollama server"
-                description="URL of your local Ollama instance."
+                title={t("settings.ollamaServer")}
+                description={t("settings.ollamaServerDesc")}
               >
                 <Input
                   className="w-56"
@@ -165,8 +167,8 @@ export default function SettingsPage() {
                 />
               </Row>
               <Row
-                title="Ollama model"
-                description="A pulled model, e.g. llama3.1 or qwen2.5."
+                title={t("settings.ollamaModel")}
+                description={t("settings.ollamaModelDesc")}
               >
                 <Input
                   className="w-56"
@@ -180,7 +182,7 @@ export default function SettingsPage() {
 
           {s.translationProviderId === "deepl" && (
             <>
-              <Row title="DeepL API key" description="Kept private — sent only from Rust.">
+              <Row title={t("settings.deeplKey")} description={t("settings.deeplKeyDesc")}>
                 <Input
                   type="password"
                   className="w-56"
@@ -189,7 +191,7 @@ export default function SettingsPage() {
                   onChange={(e) => s.setDeeplApiKey(e.target.value)}
                 />
               </Row>
-              <Row title="DeepL plan" description="Free or Pro API endpoint.">
+              <Row title={t("settings.deeplPlan")} description={t("settings.deeplPlanDesc")}>
                 <select
                   className={selectClass}
                   value={s.deeplPlan}
@@ -197,8 +199,8 @@ export default function SettingsPage() {
                     s.setDeeplPlan(e.target.value as "free" | "pro")
                   }
                 >
-                  <option value="free">Free</option>
-                  <option value="pro">Pro</option>
+                  <option value="free">{t("settings.planFree")}</option>
+                  <option value="pro">{t("settings.planPro")}</option>
                 </select>
               </Row>
             </>
@@ -207,8 +209,8 @@ export default function SettingsPage() {
           {s.translationProviderId === "libretranslate" && (
             <>
               <Row
-                title="LibreTranslate server"
-                description="URL of your self-hosted instance."
+                title={t("settings.libreServer")}
+                description={t("settings.libreServerDesc")}
               >
                 <Input
                   className="w-56"
@@ -218,8 +220,8 @@ export default function SettingsPage() {
                 />
               </Row>
               <Row
-                title="LibreTranslate API key"
-                description="Optional, if your instance requires one."
+                title={t("settings.libreKey")}
+                description={t("settings.libreKeyDesc")}
               >
                 <Input
                   type="password"
@@ -233,8 +235,8 @@ export default function SettingsPage() {
           )}
 
           <Row
-            title="AI provider"
-            description="Used for summaries and document intelligence."
+            title={t("settings.aiProvider")}
+            description={t("settings.aiProviderDesc")}
           >
             <select
               className={selectClass}
@@ -252,8 +254,8 @@ export default function SettingsPage() {
             </select>
           </Row>
           <Row
-            title="AI endpoint"
-            description="OpenAI, or a local server (e.g. http://127.0.0.1:11434/v1 for Ollama)."
+            title={t("settings.aiEndpoint")}
+            description={t("settings.aiEndpointDesc")}
           >
             <Input
               className="w-56"
@@ -262,7 +264,7 @@ export default function SettingsPage() {
               onChange={(e) => s.setAiEndpoint(e.target.value)}
             />
           </Row>
-          <Row title="AI model" description="e.g. gpt-4o-mini, or a local model name.">
+          <Row title={t("settings.aiModel")} description={t("settings.aiModelDesc")}>
             <Input
               className="w-56"
               placeholder="gpt-4o-mini"
@@ -271,15 +273,15 @@ export default function SettingsPage() {
             />
           </Row>
           <Row
-            title="AI API key"
+            title={t("settings.aiKey")}
             description={
               aiEndpointIsLocal
-                ? "Not needed for a local server."
-                : "Kept private — sent only from Rust."
+                ? t("settings.aiKeyDescLocal")
+                : t("settings.aiKeyDescRemote")
             }
           >
             {aiEndpointIsLocal ? (
-              <Badge variant="secondary">No key needed</Badge>
+              <Badge variant="secondary">{t("settings.noKeyNeeded")}</Badge>
             ) : (
               <Input
                 type="password"
@@ -295,7 +297,7 @@ export default function SettingsPage() {
 
       <Card>
         <CardContent className="p-4">
-          <p className="pb-2 text-sm font-semibold">Keyboard shortcuts</p>
+          <p className="pb-2 text-sm font-semibold">{t("settings.shortcuts")}</p>
           <Separator className="mb-2" />
           <div className="space-y-2">
             {Object.entries(s.shortcuts).map(([id, keys]) => (

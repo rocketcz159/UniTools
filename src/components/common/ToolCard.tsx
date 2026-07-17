@@ -3,16 +3,19 @@ import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ToolDescriptor } from "@/types";
 
-const STATUS_LABEL: Record<ToolDescriptor["status"], string> = {
-  available: "Ready",
-  beta: "Beta",
-  planned: "Soon",
+const STATUS_KEY: Record<ToolDescriptor["status"], string> = {
+  available: "toolCard.ready",
+  beta: "toolCard.beta",
+  planned: "toolCard.soon",
 };
 
 export function ToolCard({ tool }: { tool: ToolDescriptor }) {
   const navigate = useNavigate();
+  const { t, tool: localizeTool } = useI18n();
+  const { title, description } = localizeTool(tool);
   const Icon = tool.icon;
 
   return (
@@ -37,15 +40,15 @@ export function ToolCard({ tool }: { tool: ToolDescriptor }) {
               variant={tool.status === "beta" ? "warning" : "secondary"}
               className="text-[10px]"
             >
-              {STATUS_LABEL[tool.status]}
+              {t(STATUS_KEY[tool.status])}
             </Badge>
           )}
           <ArrowUpRight className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
         </div>
       </div>
       <div>
-        <h3 className="font-medium">{tool.title}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{tool.description}</p>
+        <h3 className="font-medium">{title}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
     </motion.button>
   );

@@ -9,9 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/sonner";
 import { aiRegistry } from "@/providers/ai";
 import { useSettingsStore } from "@/store/settings-store";
+import { useI18n } from "@/hooks/use-i18n";
 
 export default function ExtractTablesPage() {
   const providerId = useSettingsStore((state) => state.aiProviderId);
+  const { t } = useI18n();
   const provider = useMemo(
     () =>
       aiRegistry.list().find((p) => p.info.id === providerId) ??
@@ -37,10 +39,12 @@ export default function ExtractTablesPage() {
     },
     onSuccess: (csv) => {
       setOutput(csv);
-      toast.success("Tables extracted", { description: `via ${provider?.info.name}` });
+      toast.success(t("ai.tables.ready"), {
+        description: t("translate.via", { provider: provider?.info.name ?? "" }),
+      });
     },
     onError: (e: Error) => {
-      toast.error("Extraction failed", { description: e.message });
+      toast.error(t("ai.tables.failed"), { description: e.message });
     },
   });
 
@@ -49,12 +53,12 @@ export default function ExtractTablesPage() {
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           <p className="text-sm text-muted-foreground">
-            Paste text containing tabular data — the model returns clean CSV.
+            {t("ai.tables.intro")}
           </p>
           <div className="ml-auto flex items-center gap-2">
             <Badge variant="secondary" className="gap-1">
               <Sparkles className="h-3 w-3" />
-              {provider?.info.name ?? "No provider"}
+              {provider?.info.name ?? t("ai.noProvider")}
             </Badge>
           </div>
         </CardContent>
@@ -63,8 +67,7 @@ export default function ExtractTablesPage() {
       {!configured && (
         <Card>
           <CardContent className="p-4 text-sm text-muted-foreground">
-            The AI provider isn't configured yet. Add an API key (or point it at a
-            local server such as Ollama) in Settings → AI &amp; translation.
+            {t("ai.notConfigured")}
           </CardContent>
         </Card>
       )}
@@ -72,12 +75,14 @@ export default function ExtractTablesPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardContent className="space-y-2 p-4">
-            <label className="text-xs font-medium text-muted-foreground">Text</label>
+            <label className="text-xs font-medium text-muted-foreground">
+              {t("ai.tables.source")}
+            </label>
             <Textarea
               data-selectable
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Paste a report, invoice or any text with tables…"
+              placeholder={t("ai.tables.sourcePlaceholder")}
               className="min-h-64 resize-none"
             />
           </CardContent>
@@ -85,25 +90,27 @@ export default function ExtractTablesPage() {
         <Card>
           <CardContent className="space-y-2 p-4">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-muted-foreground">CSV</label>
+              <label className="text-xs font-medium text-muted-foreground">
+                {t("ai.tables.result")}
+              </label>
               <Button
                 variant="ghost"
                 size="sm"
                 disabled={!output}
                 onClick={() => {
                   void navigator.clipboard.writeText(output);
-                  toast.success("Copied to clipboard");
+                  toast.success(t("common.copied"));
                 }}
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy
+                {t("common.copy")}
               </Button>
             </div>
             <Textarea
               data-selectable
               value={output}
               readOnly
-              placeholder="Extracted CSV appears here…"
+              placeholder={t("ai.tables.resultPlaceholder")}
               className="min-h-64 resize-none bg-muted/40 font-mono text-xs"
             />
           </CardContent>
@@ -118,15 +125,15 @@ export default function ExtractTablesPage() {
           disabled={!input.trim() || !configured || mutation.isPending}
         >
           <Table className="h-4 w-4" />
-          Extract tables
+          {t("ai.tables.run")}
         </Button>
         {mutation.isPending && (
           <Button variant="outline" onClick={() => abortRef.current?.abort()}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         )}
         <p className="ml-auto text-xs text-muted-foreground">
-          Output is RFC 4180 CSV • provider configurable in Settings
+          {t("ai.tables.note")} • {t("ai.providerInSettings")}
         </p>
       </div>
     </div>

@@ -12,6 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useFilesStore } from "@/store/files-store";
 import { suggestToolsForFiles } from "@/services/tools/suggestions";
 import { fileService } from "@/services/file/file-service";
+import { useI18n } from "@/hooks/use-i18n";
 
 /**
  * Appears after files are dropped anywhere in the app. It classifies the files
@@ -23,6 +24,7 @@ export function ActionSheet() {
   const setOpen = useFilesStore((s) => s.setActionSheetOpen);
   const staged = useFilesStore((s) => s.staged);
   const clear = useFilesStore((s) => s.clear);
+  const { t, tool: localizeTool } = useI18n();
 
   const suggestions = suggestToolsForFiles(staged).slice(0, 6);
 
@@ -35,10 +37,9 @@ export function ActionSheet() {
     <Dialog open={open} onOpenChange={(o) => (o ? setOpen(o) : clear())}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>What would you like to do?</DialogTitle>
+          <DialogTitle>{t("actionSheet.title")}</DialogTitle>
           <DialogDescription>
-            {staged.length} file{staged.length > 1 ? "s" : ""} ready. Pick an
-            action below.
+            {t("actionSheet.ready", { count: staged.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -70,10 +71,12 @@ export function ActionSheet() {
                 <tool.icon className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{tool.title}</p>
+                <p className="truncate text-sm font-medium">
+                  {localizeTool(tool).title}
+                </p>
                 {tool.status !== "available" && (
                   <Badge variant="secondary" className="mt-0.5 text-[10px]">
-                    {tool.status}
+                    {t(tool.status === "beta" ? "toolCard.beta" : "toolCard.soon")}
                   </Badge>
                 )}
               </div>
@@ -81,7 +84,7 @@ export function ActionSheet() {
           ))}
           {suggestions.length === 0 && (
             <p className="col-span-2 py-4 text-center text-sm text-muted-foreground">
-              No matching tools for these files yet.
+              {t("actionSheet.noMatch")}
             </p>
           )}
         </div>

@@ -3,6 +3,7 @@ import { UploadCloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useImportFiles } from "@/hooks/use-import-files";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ManagedFile } from "@/types";
 
 interface DropzoneProps {
@@ -15,6 +16,7 @@ interface DropzoneProps {
 export function Dropzone({ onFiles, hint, className }: DropzoneProps) {
   const [over, setOver] = useState(false);
   const { openPicker, ingestFiles } = useImportFiles();
+  const { t } = useI18n();
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -44,9 +46,9 @@ export function Dropzone({ onFiles, hint, className }: DropzoneProps) {
       <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
         <UploadCloud className="h-6 w-6" />
       </div>
-      <p className="text-sm font-medium">Drag & drop files here</p>
+      <p className="text-sm font-medium">{t("dropzone.title")}</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        {hint ?? "or browse from your computer"}
+        {hint ?? t("dropzone.hint")}
       </p>
       <Button
         variant="outline"
@@ -57,7 +59,7 @@ export function Dropzone({ onFiles, hint, className }: DropzoneProps) {
           onFiles?.(files);
         }}
       >
-        Browse files
+        {t("dropzone.browse")}
       </Button>
     </div>
   );

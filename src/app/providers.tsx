@@ -3,9 +3,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useThemeController } from "@/hooks/use-theme";
+import { useDocumentLanguage } from "@/hooks/use-i18n";
 
 function ThemeGate({ children }: { children: ReactNode }) {
   useThemeController();
+  useDocumentLanguage();
   return <>{children}</>;
 }
 

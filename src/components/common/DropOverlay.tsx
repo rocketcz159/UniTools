@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { UploadCloud } from "lucide-react";
+import { useI18n } from "@/hooks/use-i18n";
 
 export function DropOverlay({ visible }: { visible: boolean }) {
+  const { t } = useI18n();
   return (
     <AnimatePresence>
       {visible && (
@@ -24,9 +26,9 @@ export function DropOverlay({ visible }: { visible: boolean }) {
               <UploadCloud className="h-8 w-8" />
             </motion.div>
             <div className="text-center">
-              <p className="text-lg font-semibold">Drop files to get started</p>
+              <p className="text-lg font-semibold">{t("dropOverlay.title")}</p>
               <p className="text-sm text-muted-foreground">
-                UniTools will suggest the best tools for your files
+                {t("dropOverlay.subtitle")}
               </p>
             </div>
           </motion.div>

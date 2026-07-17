@@ -13,9 +13,11 @@ import {
   type LanguageCode,
 } from "@/providers/translation";
 import { useSettingsStore } from "@/store/settings-store";
+import { useI18n } from "@/hooks/use-i18n";
 
 export default function TranslatePage() {
   const providerId = useSettingsStore((state) => state.translationProviderId);
+  const { t } = useI18n();
   const provider = useMemo(
     () =>
       translationRegistry.list().find((p) => p.info.id === providerId) ??
@@ -29,7 +31,15 @@ export default function TranslatePage() {
   const [progress, setProgress] = useState<number | null>(0);
   const abortRef = useRef<AbortController | null>(null);
 
-  const languages = useMemo(() => CORE_LANGUAGES, []);
+  const languages = useMemo(
+    () =>
+      CORE_LANGUAGES.map((language) =>
+        language.code === "auto"
+          ? { ...language, label: t("translate.detect") }
+          : language,
+      ),
+    [t],
+  );
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -49,13 +59,13 @@ export default function TranslatePage() {
     onSuccess: (res) => {
       setOutput(res.text);
       setProgress(100);
-      toast.success("Translation complete", {
-        description: `via ${res.provider}`,
+      toast.success(t("translate.complete"), {
+        description: t("translate.via", { provider: res.provider }),
       });
     },
     onError: (e: Error) => {
       setProgress(0);
-      toast.error("Translation failed", { description: e.message });
+      toast.error(t("translate.failed"), { description: e.message });
     },
   });
 
@@ -81,7 +91,7 @@ export default function TranslatePage() {
             size="icon"
             onClick={swap}
             disabled={source === "auto"}
-            aria-label="Swap languages"
+            aria-label={t("translate.swap")}
           >
             <ArrowLeftRight className="h-4 w-4" />
           </Button>
@@ -93,7 +103,7 @@ export default function TranslatePage() {
           <div className="ml-auto flex items-center gap-2">
             <Badge variant="secondary" className="gap-1">
               <Sparkles className="h-3 w-3" />
-              {provider?.info.name ?? "No provider"}
+              {provider?.info.name ?? t("translate.noProvider")}
             </Badge>
           </div>
         </CardContent>
@@ -103,13 +113,13 @@ export default function TranslatePage() {
         <Card>
           <CardContent className="space-y-2 p-4">
             <label className="text-xs font-medium text-muted-foreground">
-              Source
+              {t("translate.source")}
             </label>
             <Textarea
               data-selectable
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type or paste text to translate…"
+              placeholder={t("translate.sourcePlaceholder")}
               className="min-h-64 resize-none"
             />
           </CardContent>
@@ -118,7 +128,7 @@ export default function TranslatePage() {
           <CardContent className="space-y-2 p-4">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-muted-foreground">
-                Translation
+                {t("translate.result")}
               </label>
               <Button
                 variant="ghost"
@@ -126,18 +136,18 @@ export default function TranslatePage() {
                 disabled={!output}
                 onClick={() => {
                   void navigator.clipboard.writeText(output);
-                  toast.success("Copied to clipboard");
+                  toast.success(t("common.copied"));
                 }}
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy
+                {t("common.copy")}
               </Button>
             </div>
             <Textarea
               data-selectable
               value={output}
               readOnly
-              placeholder="Translation appears here…"
+              placeholder={t("translate.resultPlaceholder")}
               className="min-h-64 resize-none bg-muted/40"
             />
           </CardContent>
@@ -152,15 +162,15 @@ export default function TranslatePage() {
           disabled={!input.trim() || mutation.isPending}
         >
           <Languages className="h-4 w-4" />
-          Translate
+          {t("translate.run")}
         </Button>
         {mutation.isPending && (
           <Button variant="outline" onClick={() => abortRef.current?.abort()}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         )}
         <p className="ml-auto text-xs text-muted-foreground">
-          Formatting-aware translation • provider configurable in Settings
+          {t("translate.note")}
         </p>
       </div>
     </div>

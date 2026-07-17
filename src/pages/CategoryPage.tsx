@@ -3,7 +3,7 @@ import { pluginRegistry } from "@/core/plugins/registry";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ToolCard } from "@/components/common/ToolCard";
 import { EmptyState } from "@/components/common/EmptyState";
-import { CATEGORY_META } from "@/app/navigation";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ToolCategory } from "@/types";
 
 const grid = {
@@ -13,16 +13,19 @@ const grid = {
 const cell = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
 
 export default function CategoryPage({ category }: { category: ToolCategory }) {
-  const meta = CATEGORY_META[category];
   const tools = pluginRegistry.getToolsByCategory(category);
+  const { t } = useI18n();
 
   return (
     <div className="space-y-6">
-      <PageHeader title={meta.label} description={meta.description} />
+      <PageHeader
+        title={t(`categories.${category}.label`)}
+        description={t(`categories.${category}.description`)}
+      />
       {tools.length === 0 ? (
         <EmptyState
-          title="No tools registered"
-          description="This category has no tools yet."
+          title={t("category.noToolsTitle")}
+          description={t("category.noToolsDesc")}
         />
       ) : (
         <motion.div

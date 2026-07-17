@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dropzone } from "@/components/common/Dropzone";
 import { useHistoryStore } from "@/store/history-store";
 import { CATEGORY_META } from "@/app/navigation";
+import { useI18n } from "@/hooks/use-i18n";
 import type { ToolCategory } from "@/types";
 
 const container = {
@@ -25,21 +26,22 @@ export default function DashboardPage() {
   const featured = pluginRegistry.getFeaturedTools();
   const entries = useHistoryStore((s) => s.entries);
   const categories = Object.keys(CATEGORY_META) as ToolCategory[];
+  const { t } = useI18n();
 
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Welcome to UniTools"
-        description="One place for PDF, images, documents, translation, compression and conversion."
+        title={t("dashboard.title")}
+        description={t("dashboard.description")}
       />
 
-      <Dropzone hint="Drop files anywhere — UniTools will suggest the best tools" />
+      <Dropzone hint={t("dashboard.dropHint")} />
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-primary" />
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Most used tools
+            {t("dashboard.mostUsed")}
           </h2>
         </div>
         <motion.div
@@ -58,7 +60,6 @@ export default function DashboardPage() {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((cat) => {
-          const meta = CATEGORY_META[cat];
           const count = pluginRegistry.getToolsByCategory(cat).length;
           return (
             <Card
@@ -68,9 +69,9 @@ export default function DashboardPage() {
             >
               <CardContent className="flex items-center justify-between p-4">
                 <div>
-                  <h3 className="font-medium">{meta.label}</h3>
+                  <h3 className="font-medium">{t(`categories.${cat}.label`)}</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    {count} tools
+                    {t("dashboard.toolsCount", { count })}
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 text-muted-foreground" />
@@ -86,11 +87,11 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                Recent activity
+                {t("dashboard.recentActivity")}
               </h2>
             </div>
             <Button variant="ghost" size="sm" onClick={() => navigate("/history")}>
-              View all
+              {t("common.viewAll")}
             </Button>
           </div>
           <Card>

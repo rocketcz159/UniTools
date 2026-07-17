@@ -29,6 +29,7 @@ import { useNotificationsStore } from "@/store/notifications-store";
 import { useSettingsStore, type ThemeMode } from "@/store/settings-store";
 import { useHistoryStore } from "@/store/history-store";
 import { useImportFiles } from "@/hooks/use-import-files";
+import { useI18n } from "@/hooks/use-i18n";
 
 export function Topbar() {
   const navigate = useNavigate();
@@ -40,6 +41,7 @@ export function Topbar() {
   );
   const recentFiles = useHistoryStore((s) => s.recentFiles);
   const { openPicker } = useImportFiles();
+  const { t } = useI18n();
 
   return (
     <header className="drag-region flex h-14 items-center gap-2 border-b bg-background/80 px-3 surface-acrylic">
@@ -48,7 +50,7 @@ export function Topbar() {
         size="icon"
         className="no-drag"
         onClick={toggleSidebar}
-        aria-label="Toggle sidebar"
+        aria-label={t("topbar.toggleSidebar")}
       >
         <PanelLeft className="h-[18px] w-[18px]" />
       </Button>
@@ -59,7 +61,7 @@ export function Topbar() {
         className="no-drag group flex h-9 w-full max-w-md items-center gap-2 rounded-lg border bg-card/60 px-3 text-sm text-muted-foreground transition-colors hover:bg-card"
       >
         <Search className="h-4 w-4" />
-        <span className="flex-1 text-left">Search tools and actions…</span>
+        <span className="flex-1 text-left">{t("topbar.search")}</span>
         <kbd className="pointer-events-none hidden rounded border bg-muted px-1.5 py-0.5 text-[10px] font-medium sm:inline-block">
           Ctrl K
         </kbd>
@@ -72,7 +74,7 @@ export function Topbar() {
               <FolderOpen className="h-[18px] w-[18px]" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Open files</TooltipContent>
+          <TooltipContent>{t("topbar.openFiles")}</TooltipContent>
         </Tooltip>
 
         <DropdownMenu>
@@ -82,10 +84,10 @@ export function Topbar() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel>Recent files</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("topbar.recentFiles")}</DropdownMenuLabel>
             {recentFiles.length === 0 ? (
               <div className="px-2 py-3 text-sm text-muted-foreground">
-                No recent files yet.
+                {t("topbar.noRecentFiles")}
               </div>
             ) : (
               recentFiles.slice(0, 6).map((f) => (
@@ -99,7 +101,7 @@ export function Topbar() {
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate("/history")}>
-              View all history
+              {t("topbar.viewAllHistory")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -120,7 +122,7 @@ export function Topbar() {
               )}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Notifications</TooltipContent>
+          <TooltipContent>{t("topbar.notifications")}</TooltipContent>
         </Tooltip>
 
         <ThemeToggle />
@@ -132,10 +134,11 @@ export function Topbar() {
 function ThemeToggle() {
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
+  const { t } = useI18n();
   const options: { value: ThemeMode; label: string; icon: typeof Sun }[] = [
-    { value: "light", label: "Light", icon: Sun },
-    { value: "dark", label: "Dark", icon: Moon },
-    { value: "system", label: "System", icon: Monitor },
+    { value: "light", label: t("theme.light"), icon: Sun },
+    { value: "dark", label: t("theme.dark"), icon: Moon },
+    { value: "system", label: t("theme.system"), icon: Monitor },
   ];
   const Active =
     theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
@@ -143,7 +146,7 @@ function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Theme">
+        <Button variant="ghost" size="icon" aria-label={t("theme.label")}>
           <Active className="h-[18px] w-[18px]" />
         </Button>
       </DropdownMenuTrigger>

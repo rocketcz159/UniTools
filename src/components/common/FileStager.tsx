@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dropzone } from "@/components/common/Dropzone";
 import { EmptyState } from "@/components/common/EmptyState";
 import { fileService } from "@/services/file/file-service";
+import { useI18n } from "@/hooks/use-i18n";
 import type { FileKind, ManagedFile } from "@/types";
 
 interface FileStagerProps {
@@ -26,6 +27,7 @@ interface FileStagerProps {
  * merge. Shared across the compression and documents features.
  */
 export function FileStager({ files, onChange, hint, accept, single, archive }: FileStagerProps) {
+  const { t } = useI18n();
   const addFiles = (incoming: ManagedFile[]) => {
     const filtered = accept ? incoming.filter((file) => accept.includes(file.kind)) : incoming;
     if (filtered.length === 0) return;
@@ -38,24 +40,24 @@ export function FileStager({ files, onChange, hint, accept, single, archive }: F
 
   return (
     <div className="space-y-4">
-      <Dropzone hint={hint ?? "Add files to get started"} onFiles={addFiles} />
+      <Dropzone hint={hint ?? t("fileStager.hint")} onFiles={addFiles} />
 
       <Card>
         <CardContent className="p-4">
           {files.length === 0 ? (
             <EmptyState
               icon={<RowIcon className="h-5 w-5" />}
-              title="No files added yet"
-              description="Drop files above or browse to choose files."
+              title={t("fileStager.emptyTitle")}
+              description={t("fileStager.emptyDesc")}
             />
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium">
-                  {files.length} file{files.length > 1 ? "s" : ""}
+                  {t("fileStager.count", { count: files.length })}
                 </p>
                 <Button variant="ghost" size="sm" onClick={() => onChange([])}>
-                  Clear
+                  {t("common.clear")}
                 </Button>
               </div>
               <ul className="space-y-2">

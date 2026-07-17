@@ -20,6 +20,7 @@ import {
   useNotificationsStore,
   type NotificationLevel,
 } from "@/store/notifications-store";
+import { useI18n } from "@/hooks/use-i18n";
 
 const ICON: Record<NotificationLevel, React.ReactNode> = {
   info: <Info className="h-4 w-4 text-primary" />,
@@ -34,6 +35,7 @@ export function NotificationsPanel() {
   const items = useNotificationsStore((s) => s.items);
   const markAllRead = useNotificationsStore((s) => s.markAllRead);
   const clear = useNotificationsStore((s) => s.clear);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (open) markAllRead();
@@ -43,14 +45,14 @@ export function NotificationsPanel() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Notifications</DialogTitle>
+          <DialogTitle>{t("notifications.title")}</DialogTitle>
         </DialogHeader>
 
         {items.length === 0 ? (
           <EmptyState
             icon={<BellOff className="h-5 w-5" />}
-            title="You're all caught up"
-            description="Notifications about your operations will show up here."
+            title={t("notifications.emptyTitle")}
+            description={t("notifications.emptyDesc")}
           />
         ) : (
           <>
@@ -79,7 +81,7 @@ export function NotificationsPanel() {
             </ScrollArea>
             <div className="flex justify-end">
               <Button variant="outline" size="sm" onClick={clear}>
-                Clear all
+                {t("common.clearAll")}
               </Button>
             </div>
           </>

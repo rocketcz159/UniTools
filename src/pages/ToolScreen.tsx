@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { ComingSoon } from "@/components/common/ComingSoon";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Loader } from "@/components/common/Loader";
+import { useI18n } from "@/hooks/use-i18n";
 
 /**
  * Generic host for a single tool. It looks the tool up in the registry by its
@@ -13,24 +14,26 @@ import { Loader } from "@/components/common/Loader";
  */
 export default function ToolScreen() {
   const { pathname } = useLocation();
-  const tool = pluginRegistry.getTools().find((t) => t.route === pathname);
+  const { t, tool: localizeTool } = useI18n();
+  const tool = pluginRegistry.getTools().find((item) => item.route === pathname);
 
   if (!tool) {
     return (
       <EmptyState
-        title="Tool not found"
-        description={`No tool is registered for ${pathname}.`}
+        title={t("toolScreen.notFoundTitle")}
+        description={t("toolScreen.notFoundDesc", { path: pathname })}
       />
     );
   }
 
   const Icon = tool.icon;
+  const { title, description } = localizeTool(tool);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={tool.title}
-        description={tool.description}
+        title={title}
+        description={description}
         icon={<Icon className="h-5 w-5" />}
       />
       {tool.component ? (

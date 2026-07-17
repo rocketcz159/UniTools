@@ -9,9 +9,11 @@ import { toast } from "@/components/ui/sonner";
 import { aiRegistry } from "@/providers/ai";
 import type { ChatMessage } from "@/providers/ai";
 import { useSettingsStore } from "@/store/settings-store";
+import { useI18n } from "@/hooks/use-i18n";
 
 export default function ChatPage() {
   const providerId = useSettingsStore((state) => state.aiProviderId);
+  const { t } = useI18n();
   const provider = useMemo(
     () =>
       aiRegistry.list().find((p) => p.info.id === providerId) ??
@@ -42,7 +44,7 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     },
     onError: (e: Error) => {
-      toast.error("Chat failed", { description: e.message });
+      toast.error(t("ai.chat.failed"), { description: e.message });
     },
   });
 
@@ -71,22 +73,22 @@ export default function ChatPage() {
         <CardContent className="space-y-2 p-4">
           <div className="flex items-center justify-between">
             <label className="text-xs font-medium text-muted-foreground">
-              Document context
+              {t("ai.chat.context")}
             </label>
             <Badge variant="secondary" className="gap-1">
               <Sparkles className="h-3 w-3" />
-              {provider?.info.name ?? "No provider"}
+              {provider?.info.name ?? t("ai.noProvider")}
             </Badge>
           </div>
           <Textarea
             data-selectable
             value={context}
             onChange={(e) => setContext(e.target.value)}
-            placeholder="Paste a document here to ground the answers (optional)…"
+            placeholder={t("ai.chat.contextPlaceholder")}
             className="min-h-[24rem] resize-none"
           />
           <p className="text-xs text-muted-foreground">
-            Answers are based on this text when provided.
+            {t("ai.chat.contextHint")}
           </p>
         </CardContent>
       </Card>
@@ -95,8 +97,7 @@ export default function ChatPage() {
         {!configured && (
           <Card>
             <CardContent className="p-4 text-sm text-muted-foreground">
-              The AI provider isn't configured yet. Add an API key (or point it at
-              a local server such as Ollama) in Settings → AI &amp; translation.
+              {t("ai.notConfigured")}
             </CardContent>
           </Card>
         )}
@@ -105,7 +106,7 @@ export default function ChatPage() {
           <CardContent className="flex h-full flex-col gap-3 p-4">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Conversation
+                {t("ai.chat.conversation")}
               </span>
               {messages.length > 0 && (
                 <Button
@@ -115,7 +116,7 @@ export default function ChatPage() {
                   disabled={mutation.isPending}
                 >
                   <Eraser className="h-3.5 w-3.5" />
-                  Clear
+                  {t("common.clear")}
                 </Button>
               )}
             </div>
@@ -123,14 +124,14 @@ export default function ChatPage() {
             <div className="flex-1 space-y-3 overflow-y-auto pr-1">
               {messages.length === 0 && (
                 <p className="pt-8 text-center text-sm text-muted-foreground">
-                  Ask a question to start the conversation.
+                  {t("ai.chat.emptyHint")}
                 </p>
               )}
               {messages.map((message, index) => (
                 <MessageBubble key={index} message={message} />
               ))}
               {mutation.isPending && (
-                <p className="text-sm text-muted-foreground">Thinking…</p>
+                <p className="text-sm text-muted-foreground">{t("ai.chat.thinking")}</p>
               )}
             </div>
 
@@ -140,18 +141,18 @@ export default function ChatPage() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder="Ask about the document… (Enter to send, Shift+Enter for a new line)"
+                placeholder={t("ai.chat.inputPlaceholder")}
                 className="max-h-40 min-h-[3rem] resize-none"
                 disabled={!configured}
               />
               {mutation.isPending ? (
                 <Button variant="outline" onClick={() => abortRef.current?.abort()}>
-                  Stop
+                  {t("common.stop")}
                 </Button>
               ) : (
                 <Button onClick={send} disabled={!input.trim() || !configured}>
                   <Send className="h-4 w-4" />
-                  Send
+                  {t("ai.chat.send")}
                 </Button>
               )}
             </div>

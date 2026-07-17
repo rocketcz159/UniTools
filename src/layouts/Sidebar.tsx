@@ -4,6 +4,7 @@ import { Boxes } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_SECTIONS } from "@/app/navigation";
 import { useUIStore } from "@/store/ui-store";
+import { useI18n } from "@/hooks/use-i18n";
 import { pluginRegistry } from "@/core/plugins/registry";
 import {
   Tooltip,
@@ -13,6 +14,7 @@ import {
 
 export function Sidebar() {
   const collapsed = useUIStore((s) => s.sidebarCollapsed);
+  const { t } = useI18n();
 
   return (
     <motion.aside
@@ -28,7 +30,7 @@ export function Sidebar() {
           <div className="flex flex-col leading-tight">
             <span className="text-sm font-semibold">UniTools</span>
             <span className="text-[11px] text-muted-foreground">
-              Unified utilities
+              {t("nav.tagline")}
             </span>
           </div>
         )}
@@ -37,9 +39,9 @@ export function Sidebar() {
       <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
         {NAV_SECTIONS.map((section) => (
           <div key={section.id} className="space-y-1">
-            {section.label && !collapsed && (
+            {section.id === "tools" && !collapsed && (
               <p className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                {section.label}
+                {t("nav.toolsSection")}
               </p>
             )}
             {section.items.map((item) => {
@@ -51,7 +53,7 @@ export function Sidebar() {
                   key={item.id}
                   to={item.route}
                   icon={<item.icon className="h-[18px] w-[18px]" />}
-                  label={item.label}
+                  label={t(`nav.${item.id}`)}
                   badge={count > 0 ? count : undefined}
                   collapsed={collapsed}
                 />

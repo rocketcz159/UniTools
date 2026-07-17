@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { useQueueStore } from "@/store/queue-store";
+import { useI18n } from "@/hooks/use-i18n";
 import type { Job } from "@/types";
 
 const STATUS_ICON = {
@@ -27,6 +28,7 @@ export function QueueDock() {
   const cancel = useQueueStore((s) => s.cancel);
   const clearFinished = useQueueStore((s) => s.clearFinished);
   const [collapsed, setCollapsed] = useState(false);
+  const { t } = useI18n();
 
   const active = jobs.filter(
     (j) => j.status === "queued" || j.status === "running",
@@ -44,7 +46,8 @@ export function QueueDock() {
           <div className="flex items-center gap-2 border-b px-3 py-2">
             <ListChecks className="h-4 w-4 text-primary" />
             <span className="text-sm font-medium">
-              Queue {active > 0 && `· ${active} active`}
+              {t("queue.title")}{" "}
+              {active > 0 && `· ${t("queue.active", { count: active })}`}
             </span>
             <div className="ml-auto flex items-center gap-1">
               <Button
@@ -53,7 +56,7 @@ export function QueueDock() {
                 className="h-7 px-2 text-xs"
                 onClick={clearFinished}
               >
-                Clear done
+                {t("queue.clearDone")}
               </Button>
               <Button
                 variant="ghost"
@@ -85,6 +88,7 @@ export function QueueDock() {
 }
 
 function QueueRow({ job, onCancel }: { job: Job; onCancel: () => void }) {
+  const { t } = useI18n();
   const running = job.status === "running" || job.status === "queued";
   const ratio = job.progress.ratio;
   return (
@@ -99,7 +103,7 @@ function QueueRow({ job, onCancel }: { job: Job; onCancel: () => void }) {
             className="h-6 px-2 text-xs text-muted-foreground"
             onClick={onCancel}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
         )}
       </div>
