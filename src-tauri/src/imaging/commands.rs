@@ -4,40 +4,14 @@
 //! stays responsive, stream progress on the shared event channel and resolve
 //! cancellation through the shared registry.
 
-use std::path::PathBuf;
-
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use super::{
     clear_cancel, compress_images, convert_images, crop_image, emit_progress, get_or_bind_pdfium,
-    images_to_pdf, is_cancelled, pdf_to_images, platform_library_name, read_dimensions,
-    request_cancel, resize_images, transform_images, CropRect, ImageCompressResult, RasterFormat,
-    ResizeSpec, TransformSpec,
+    images_to_pdf, is_cancelled, pdf_to_images, read_dimensions, request_cancel, resize_images,
+    resolve_pdfium_dir, transform_images, CropRect, ImageCompressResult, RasterFormat, ResizeSpec,
+    TransformSpec,
 };
-
-/// Resolves the directory holding the Pdfium library, preferring the bundled
-/// resource, then the executable's own folder, then the dev `resources` dir.
-/// `bind_pdfium` falls back to a system library if none of these contain it.
-fn resolve_pdfium_dir(app: &AppHandle) -> PathBuf {
-    let library = platform_library_name();
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Ok(resource) = app.path().resource_dir() {
-        candidates.push(resource.join("resources"));
-        candidates.push(resource);
-    }
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(parent) = exe.parent() {
-            candidates.push(parent.to_path_buf());
-        }
-    }
-    let dev_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");
-    candidates.push(dev_dir.clone());
-
-    candidates
-        .into_iter()
-        .find(|dir| dir.join(&library).exists())
-        .unwrap_or(dev_dir)
-}
 
 /// Converts each image in `inputs` to `format`, written to `output_dir`.
 /// Returns the created paths.

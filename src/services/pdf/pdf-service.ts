@@ -401,6 +401,51 @@ export function pdfToWord(params: PdfToWordParams): Promise<WordResult> {
   });
 }
 
+/** OCR output: a searchable PDF (`pdf`) or a plain-text file (`text`). */
+export type OcrMode = "pdf" | "text";
+
+/** Counts reported by an OCR run. */
+export interface OcrResult {
+  /** Absolute path of the written file. */
+  output: string;
+  /** Number of pages processed. */
+  pageCount: number;
+}
+
+export interface OcrPdfParams {
+  /** Absolute path of the (typically scanned) PDF to OCR. */
+  input: string;
+  /** Absolute destination path for the searchable PDF or text file. */
+  output: string;
+  /** Tesseract language code (e.g. `eng`, `ces`, `deu`). */
+  lang: string;
+  /** Whether to produce a searchable PDF or extract plain text. */
+  mode: OcrMode;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Runs OCR over a PDF via the native Pdfium + Tesseract pipeline, producing a
+ * searchable PDF or a text file (desktop only). Requires Tesseract to be
+ * installed on the system PATH (or bundled with the app).
+ */
+export function ocrPdf(params: OcrPdfParams): Promise<OcrResult> {
+  return runPdfCommand<OcrResult>({
+    command: "pdf_ocr",
+    args: {
+      input: params.input,
+      output: params.output,
+      lang: params.lang,
+      mode: params.mode,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 /** Returns the number of pages in a PDF (desktop only). */
 export async function pdfPageCount(input: string): Promise<number> {
   if (!isTauriRuntime()) {

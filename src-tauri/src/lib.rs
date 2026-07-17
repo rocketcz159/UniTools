@@ -48,6 +48,7 @@ pub fn run() {
             pdf::commands::pdf_unlock,
             pdf::commands::pdf_to_text,
             pdf::commands::pdf_to_word,
+            pdf::commands::pdf_ocr,
             pdf::commands::pdf_page_count,
             pdf::commands::pdf_cancel,
             imaging::commands::image_convert,

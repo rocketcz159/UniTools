@@ -4,15 +4,18 @@
 //! responsive, stream progress through the shared event channel and resolve
 //! cancellation via the shared registry.
 
-use tauri::AppHandle;
+use std::path::PathBuf;
+
+use tauri::{AppHandle, Manager};
 
 use super::{
     clear_cancel, compress_document, count_pages, emit_progress, extract_pages,
-    extract_text_document, is_cancelled, merge_documents, organize_document, pdf_to_word_document,
-    protect_document, request_cancel, rotate_document, split_document, unlock_document,
-    watermark_document, CompressLevel, CompressResult, ExtractTextResult, PageRange, TextFormat,
-    WordResult,
+    extract_text_document, is_cancelled, merge_documents, ocr_pdf, organize_document,
+    pdf_to_word_document, protect_document, request_cancel, rotate_document, split_document,
+    unlock_document, watermark_document, CompressLevel, CompressResult, ExtractTextResult, OcrMode,
+    OcrResult, PageRange, Tesseract, TextFormat, WordResult,
 };
+use crate::imaging::{get_or_bind_pdfium, resolve_pdfium_dir};
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
 /// Returns the output path on success.
@@ -330,6 +333,80 @@ pub async fn pdf_to_word(
         pdf_to_word_document(
             &input,
             &output,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Resolves the Tesseract CLI: prefers a bundled `tesseract` executable and a
+/// `tessdata` folder under the app's resources (mirroring the Pdfium lookup),
+/// then the executable's own folder, finally falling back to a system-installed
+/// `tesseract` on the PATH (and Tesseract's own language-data location).
+fn resolve_tesseract(app: &AppHandle) -> Tesseract {
+    let exe_name = if cfg!(windows) {
+        "tesseract.exe"
+    } else {
+        "tesseract"
+    };
+
+    let mut program_candidates: Vec<PathBuf> = Vec::new();
+    let mut tessdata_candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(resource) = app.path().resource_dir() {
+        program_candidates.push(resource.join("resources").join(exe_name));
+        program_candidates.push(resource.join(exe_name));
+        tessdata_candidates.push(resource.join("resources").join("tessdata"));
+        tessdata_candidates.push(resource.join("tessdata"));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            program_candidates.push(parent.join(exe_name));
+            tessdata_candidates.push(parent.join("tessdata"));
+        }
+    }
+    let dev_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources");
+    program_candidates.push(dev_dir.join(exe_name));
+    tessdata_candidates.push(dev_dir.join("tessdata"));
+
+    let program = program_candidates
+        .into_iter()
+        .find(|path| path.exists())
+        .unwrap_or_else(|| PathBuf::from("tesseract"));
+    let tessdata_dir = tessdata_candidates.into_iter().find(|path| path.is_dir());
+
+    Tesseract::new(program, tessdata_dir)
+}
+
+/// Runs OCR on `input`, producing a searchable PDF or a text file at `output`
+/// (per `mode`) for language `lang`. Returns the output path and page count.
+#[tauri::command]
+pub async fn pdf_ocr(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    lang: String,
+    mode: OcrMode,
+) -> Result<OcrResult, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let lib_dir = resolve_pdfium_dir(&app);
+    let tesseract = resolve_tesseract(&app);
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let pdfium = get_or_bind_pdfium(&lib_dir)?;
+        ocr_pdf(
+            pdfium,
+            &tesseract,
+            &input,
+            &output,
+            &lang,
+            mode,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )

@@ -4,7 +4,9 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — **PDF → Image (rasterisation)** (`image.from-pdf`, `imaging/from_pdf.rs`) — the first **native (C-backed) dependency**: `pdfium-render` 0.9 binds to **Pdfium** (Chromium's renderer) at run-time. Renders every page to a bitmap at a chosen DPI (96/150/300, clamped 36–600 → scale = dpi/72) and encodes **PNG or JPEG** (JPEG quality slider), one image per page named `<stem>-page-NN.ext`. Pdfium's bindings are a **process-wide singleton** (`pdfium-render`'s default `thread_safe` feature only lets `Pdfium::new` run once), so the instance is created once via a `OnceLock` (`get_or_bind_pdfium`) and reused for every job; `pdf_to_images(&Pdfium, …)` takes it as a param. Command `image_from_pdf` (channel `image:progress`, `image_cancel`); `pdfToImages()`; `FromPdfPage` (format + DPI button groups). The `pdfium.dll` (win-x64, ~7 MB, build 7947) lives in `src-tauri/resources/` — **git-ignored**, fetched from bblanchon/pdfium-binaries (see §5); bundled via `tauri.conf.json` `bundle.resources`. Runtime lib dir resolved by `resolve_pdfium_dir` (bundled resource → exe dir → dev `resources/`, else system lib). **93 Rust tests pass** (+2 from_pdf, which actually rasterise via the dll and self-skip if it is absent); typecheck/lint/build clean. Next: **AI OCR** (Phase 5) builds on this rasterisation._
+_Last updated: 2026-07-17 — **PDF OCR** (`pdf.ocr`, `pdf/ocr.rs`) — the last remaining PDF tool is now **available**, completing the PDF engine. Scanned PDFs have no text layer, so the pipeline **rasterises every page** (reusing the existing Pdfium `pdf_to_images` at 300 DPI) then runs the **Tesseract CLI** per page. **No new Cargo dependency** — it shells out via `std::process::Command` rather than linking `libtesseract` (which would drag in bindgen/clang + prebuilt leptonica on Windows and still not expose Tesseract's PDF renderer). Two output modes (`OcrMode`): **searchable PDF** (`tesseract … pdf` per page → single-page searchable PDFs → merged via the existing lopdf `merge_documents`) or **plain text** (`tesseract … txt` per page → concatenated `.txt`). Per-page progress + cancellation (between pages; a page's Tesseract call is atomic). Language selector (eng/ces/deu/fra/spa; the matching tessdata must be present). The Tesseract binary + a `tessdata` dir are resolved at runtime mirroring Pdfium (`resolve_tesseract`): bundled `resources/` → exe dir → **system `tesseract` on PATH** (the graceful default). `resolve_pdfium_dir` was moved to `imaging/mod.rs` and is now shared by both engines. Command `pdf_ocr` (channel `pdf:progress`, `pdf_cancel`); `ocrPdf()` → `OcrResult { output, pageCount }`; `OcrPdfPage` (mode + language button groups). **98 Rust tests pass** (+5 OCR: config/extension mapping, missing-binary unavailable + friendly error, and searchable-PDF + cancellation that self-skip when Pdfium/Tesseract are absent); typecheck/lint/build clean. **Phase 1 (PDF) is now fully COMPLETE** — every PDF descriptor is `available`. See §5 for the Tesseract runtime requirement._
+
+_Earlier 2026-07-17 — **PDF → Image (rasterisation)** (`image.from-pdf`, `imaging/from_pdf.rs`) — the first **native (C-backed) dependency**: `pdfium-render` 0.9 binds to **Pdfium** (Chromium's renderer) at run-time. Renders every page to a bitmap at a chosen DPI (96/150/300, clamped 36–600 → scale = dpi/72) and encodes **PNG or JPEG** (JPEG quality slider), one image per page named `<stem>-page-NN.ext`. Pdfium's bindings are a **process-wide singleton** (`pdfium-render`'s default `thread_safe` feature only lets `Pdfium::new` run once), so the instance is created once via a `OnceLock` (`get_or_bind_pdfium`) and reused for every job; `pdf_to_images(&Pdfium, …)` takes it as a param. Command `image_from_pdf` (channel `image:progress`, `image_cancel`); `pdfToImages()`; `FromPdfPage` (format + DPI button groups). The `pdfium.dll` (win-x64, ~7 MB, build 7947) lives in `src-tauri/resources/` — **git-ignored**, fetched from bblanchon/pdfium-binaries (see §5); bundled via `tauri.conf.json` `bundle.resources`. Runtime lib dir resolved by `resolve_pdfium_dir` (bundled resource → exe dir → dev `resources/`, else system lib). **93 Rust tests pass** (+2 from_pdf, which actually rasterise via the dll and self-skip if it is absent); typecheck/lint/build clean. Next: **AI OCR** (Phase 5) builds on this rasterisation._
 
 _Earlier 2026-07-17 — **PDF Password protect / Unlock** (`pdf.protect` / `pdf.unlock`, `pdf/security.rs`) via `lopdf`'s built-in encryption — **no new dependency**. Protect encrypts every string/stream with **AES-128 (standard security handler, encryption revision V4)** using the chosen password as both the user (open) and owner (full-permissions) password; unlock authenticates the password, decrypts and drops the `/Encrypt` entry. AES-128 (V4) derives its file key from the password, so — unlike AES-256 (V5) — no random-number crate is needed; a `/ID` is synthesised (non-crypto `DefaultHasher`) when the source lacks one, since the key derivation needs it. Commands `pdf_protect` / `pdf_unlock` → output path; `protectPdf()` / `unlockPdf()`; `ProtectPdfPage` (password + confirm) / `UnlockPdfPage`. Both PDF descriptors are now `available` — only `pdf.ocr` remains `planned` (needs tesseract). **91 Rust tests pass** (+5 security: protect→unlock round-trip, wrong password, empty password, already-encrypted, not-encrypted); typecheck/lint/build clean._
 
@@ -103,6 +105,16 @@ Conversion 6.
   Linux/macOS: use `pdfium-linux-x64.tgz` / `pdfium-mac-*.tgz` and place
   `libpdfium.so` / `libpdfium.dylib` in `resources/`. `tauri.conf.json` bundles
   `resources/*`; without the library, PDF→Image errors (all other tools work).
+- **Tesseract OCR (for `pdf.ocr`).** The OCR tool shells out to the **Tesseract
+  CLI** (no bundled binary committed). It is resolved at runtime, preferring a
+  bundled `resources/tesseract(.exe)` + `resources/tessdata/` folder, then the
+  exe dir, and finally a **system-installed `tesseract` on the PATH** (the
+  default for dev). Install it (Windows: the UB-Mannheim build; Linux:
+  `apt install tesseract-ocr tesseract-ocr-ces …`) or drop a portable build in
+  `resources/`. Each language needs its `*.traineddata` in tessdata (`eng` is
+  usually included; add `ces`, `deu`, … as needed). Without Tesseract, `pdf_ocr`
+  returns a friendly "not installed" error; all other tools work. The OCR unit
+  tests self-skip when Tesseract (or Pdfium) is absent.
 - `src-tauri/tauri.conf.json` references desktop icons under `src-tauri/icons/`
   that do not exist yet (only Android XML stubs). `cargo build`/`cargo tauri dev`
   work without them; run `npm run tauri icon <logo.png>` before `tauri build`
@@ -163,12 +175,20 @@ drop-suggestions update automatically — no shell changes.
     decrypts every object and drops `/Encrypt`, saving an unencrypted copy.
     Wrong password → friendly error; non-encrypted input rejected. `unlockPdf()`
     + `UnlockPdfPage`.
+  - **OCR ✅** `pdf_ocr` (`pdf/ocr.rs`) — makes scanned PDFs searchable or
+    extracts their text. Rasterises each page (reusing Pdfium `pdf_to_images` at
+    300 DPI) then runs the **Tesseract CLI** per page (no new Cargo dep — via
+    `std::process::Command`). `OcrMode::Pdf` → per-page searchable PDFs merged
+    with the existing lopdf `merge_documents`; `OcrMode::Text` → concatenated
+    `.txt`. Per-page progress + cancellation; language selector (tessdata must be
+    present). Tesseract + tessdata resolved at runtime (bundled → exe dir →
+    system PATH; see §5). `ocrPdf()` + `OcrPdfPage`.
   - Rust: `src-tauri/src/pdf/{merge,split,rotate,organize,compress,extract,
-    watermark,security,info}.rs` (pure algorithms + tests) + `commands.rs` +
+    watermark,security,ocr,info}.rs` (pure algorithms + tests) + `commands.rs` +
     `mod.rs`. Frontend: `src/features/pdf/pages/*` +
-    `src/services/pdf/pdf-service.ts`. PDF descriptors available:
-    merge/split/compress/rotate/organize/extract/watermark/protect/unlock; only
-    `ocr` still `planned` (needs tesseract).
+    `src/services/pdf/pdf-service.ts`. **All PDF descriptors are now
+    `available`** (merge/split/compress/rotate/organize/extract/watermark/
+    protect/unlock/ocr).
 - **Phase 2 — Images engine ✅ COMPLETE** (native Rust `image` 0.25 + lopdf).
   - **Convert ✅** `image_convert` — batch to PNG/JPEG/WebP(lossless)/BMP/TIFF/GIF;
     JPEG honours a quality slider.

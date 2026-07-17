@@ -22,6 +22,7 @@ const ExtractPdfPage = lazy(() => import("./pages/ExtractPdfPage"));
 const WatermarkPdfPage = lazy(() => import("./pages/WatermarkPdfPage"));
 const ProtectPdfPage = lazy(() => import("./pages/ProtectPdfPage"));
 const UnlockPdfPage = lazy(() => import("./pages/UnlockPdfPage"));
+const OcrPdfPage = lazy(() => import("./pages/OcrPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -138,12 +139,14 @@ const tools: ToolDescriptor[] = [
   {
     id: "pdf.ocr",
     title: "OCR",
-    description: "Make scanned PDFs searchable (AI, coming soon).",
+    description: "Make scanned PDFs searchable or extract their text.",
     category: "pdf",
     icon: ScanText,
     route: "/pdf/ocr",
-    accepts: ["pdf", "image"],
-    status: "planned",
+    accepts: ["pdf"],
+    keywords: ["ocr", "scan", "searchable", "recognise", "text", "tesseract"],
+    status: "available",
+    component: OcrPdfPage,
   },
 ];
 
