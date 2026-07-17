@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./registry";
+export * from "./config";
 export * from "./providers/base-provider";
 export * from "./providers/mock-provider";
 export * from "./providers/deepl-provider";

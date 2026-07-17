@@ -10,8 +10,8 @@ use reqwest::blocking::Client;
 use tauri::AppHandle;
 
 use super::{
-    clear_cancel, emit_progress, is_cancelled, request_cancel, translate_document, TranslateConfig,
-    TranslateOutput,
+    clear_cancel, emit_progress, is_cancelled, request_cancel, translate_document, translate_file,
+    TranslateConfig, TranslateFileResult, TranslateOutput,
 };
 
 /// Generous timeout: a local LLM can take a while to translate a large chunk.
@@ -49,6 +49,42 @@ pub async fn translate_text(
             &source,
             &target,
             format.as_deref(),
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Translates a whole document file at `input`, writing the translated result
+/// to `output`. The output format follows the input (a PDF becomes plain text);
+/// see [`translate_file`] for the supported types.
+#[tauri::command]
+pub async fn translate_document_file(
+    app: AppHandle,
+    job_id: String,
+    config: TranslateConfig,
+    input: String,
+    output: String,
+    source: String,
+    target: String,
+) -> Result<TranslateFileResult, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let client = build_client()?;
+        translate_file(
+            &client,
+            &config,
+            &input,
+            &output,
+            &source,
+            &target,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )

@@ -236,6 +236,17 @@ export const cs: Dictionary = {
     noProvider: "Žádný poskytovatel",
     via: "přes {provider}",
     note: "Překlad se zachováním formátování • poskytovatele lze nastavit v Nastavení",
+    doc: {
+      from: "Z",
+      to: "Do",
+      dropHint: "Přidejte dokument k překladu (PDF, Word, text, Markdown, HTML, CSV…)",
+      unsupported:
+        "Nepodporovaný typ souboru. Použijte PDF, Word (.docx) nebo textový soubor (txt, md, html, csv, xml, json).",
+      run: "Přeložit dokument",
+      jobTitle: "Přeložit {name}",
+      done: "Přeloženo {count} částí",
+      note: "Zachovává strukturu • PDF se překládá do textu • poskytovatel v Nastavení",
+    },
   },
   pages: {
     common: {

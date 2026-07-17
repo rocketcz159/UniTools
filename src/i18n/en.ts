@@ -240,6 +240,17 @@ export const en = {
     noProvider: "No provider",
     via: "via {provider}",
     note: "Formatting-aware translation • provider configurable in Settings",
+    doc: {
+      from: "From",
+      to: "To",
+      dropHint: "Add a document to translate (PDF, Word, text, Markdown, HTML, CSV…)",
+      unsupported:
+        "Unsupported file type. Use PDF, Word (.docx) or a text file (txt, md, html, csv, xml, json).",
+      run: "Translate document",
+      jobTitle: "Translate {name}",
+      done: "Translated {count} segment(s)",
+      note: "Structure-preserving • PDF is translated to text • provider in Settings",
+    },
   },
   pages: {
     common: {

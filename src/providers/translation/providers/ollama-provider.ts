@@ -7,6 +7,7 @@ import type {
 import { ok, err, type Result } from "@/types";
 import { useSettingsStore } from "@/store/settings-store";
 import { translateText } from "@/services/translation/translation-service";
+import { resolveTranslateConfig } from "../config";
 
 /**
  * Local LLM backend served by Ollama. Runs fully offline and free once a model
@@ -29,20 +30,11 @@ export class OllamaProvider extends BaseTranslationProvider {
   async translate(
     request: TranslateRequest,
   ): Promise<Result<TranslateResponse>> {
-    const settings = useSettingsStore.getState();
-    if (!settings.ollamaModel) {
-      return err({
-        code: "provider/not-configured",
-        message: "Set an Ollama model in Settings (e.g. llama3.1).",
-      });
-    }
+    const config = resolveTranslateConfig(this.info.id);
+    if (!config.ok) return config;
     try {
       const output = await translateText({
-        config: {
-          provider: "ollama",
-          endpoint: settings.ollamaEndpoint,
-          model: settings.ollamaModel,
-        },
+        config: config.value,
         text: request.text,
         source: request.source,
         target: request.target,

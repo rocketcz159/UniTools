@@ -77,6 +77,7 @@ pub fn run() {
             documents::commands::doc_word_split,
             documents::commands::doc_cancel,
             translation::commands::translate_text,
+            translation::commands::translate_document_file,
             translation::commands::translate_cancel,
             ai::commands::ai_summarize,
             ai::commands::ai_chat,

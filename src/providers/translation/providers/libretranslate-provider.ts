@@ -7,6 +7,7 @@ import type {
 import { ok, err, type Result } from "@/types";
 import { useSettingsStore } from "@/store/settings-store";
 import { translateText } from "@/services/translation/translation-service";
+import { resolveTranslateConfig } from "../config";
 
 /**
  * Open-source, self-hostable translation backend. A lightweight, CPU-only
@@ -28,20 +29,11 @@ export class LibreTranslateProvider extends BaseTranslationProvider {
   async translate(
     request: TranslateRequest,
   ): Promise<Result<TranslateResponse>> {
-    const settings = useSettingsStore.getState();
-    if (!settings.libreEndpoint) {
-      return err({
-        code: "provider/not-configured",
-        message: "Set the LibreTranslate server URL in Settings.",
-      });
-    }
+    const config = resolveTranslateConfig(this.info.id);
+    if (!config.ok) return config;
     try {
       const output = await translateText({
-        config: {
-          provider: "libretranslate",
-          endpoint: settings.libreEndpoint,
-          apiKey: settings.libreApiKey || undefined,
-        },
+        config: config.value,
         text: request.text,
         source: request.source,
         target: request.target,

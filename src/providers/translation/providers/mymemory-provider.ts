@@ -6,6 +6,7 @@ import type {
 } from "../types";
 import { ok, err, type Result } from "@/types";
 import { translateText } from "@/services/translation/translation-service";
+import { resolveTranslateConfig } from "../config";
 
 /**
  * Free, keyless online translation (MyMemory). The zero-setup default so
@@ -24,9 +25,11 @@ export class MyMemoryProvider extends BaseTranslationProvider {
   async translate(
     request: TranslateRequest,
   ): Promise<Result<TranslateResponse>> {
+    const config = resolveTranslateConfig(this.info.id);
+    if (!config.ok) return config;
     try {
       const output = await translateText({
-        config: { provider: "mymemory" },
+        config: config.value,
         text: request.text,
         source: request.source,
         target: request.target,

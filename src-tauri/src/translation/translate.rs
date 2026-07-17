@@ -66,31 +66,65 @@ pub fn translate_document(
     source: &str,
     target: &str,
     format: Option<&str>,
-    mut on_progress: impl FnMut(u32, u32),
+    on_progress: impl FnMut(u32, u32),
     should_cancel: impl Fn() -> bool,
 ) -> Result<TranslateOutput, String> {
+    let chunks = split_into_chunks(text);
+    let (translated, detected_source) = translate_segments(
+        client,
+        config,
+        &chunks,
+        source,
+        target,
+        format,
+        on_progress,
+        should_cancel,
+    )?;
+
+    Ok(TranslateOutput {
+        text: join_chunks(&translated),
+        detected_source,
+    })
+}
+
+/// Translates a list of text `segments` one by one, preserving blank segments
+/// verbatim (they never hit the network) so callers can rebuild whatever
+/// structure the segments came from — document paragraphs, PDF pages or blank
+/// lines. Reports progress per segment, checks cancellation between them, and
+/// returns the translated segments plus the first source language a backend
+/// detected. This is the shared primitive behind both plain-text and
+/// whole-document translation.
+pub fn translate_segments(
+    client: &Client,
+    config: &TranslateConfig,
+    segments: &[&str],
+    source: &str,
+    target: &str,
+    format: Option<&str>,
+    mut on_progress: impl FnMut(u32, u32),
+    should_cancel: impl Fn() -> bool,
+) -> Result<(Vec<String>, Option<String>), String> {
     if should_cancel() {
         return Err(CANCELLED.to_string());
     }
 
-    let chunks = split_into_chunks(text);
-    let total = chunks.len() as u32;
+    let total = segments.len() as u32;
     on_progress(0, total);
 
-    let mut translated: Vec<String> = Vec::with_capacity(chunks.len());
+    let mut translated: Vec<String> = Vec::with_capacity(segments.len());
     let mut detected_source: Option<String> = None;
 
-    for (index, chunk) in chunks.iter().enumerate() {
+    for (index, segment) in segments.iter().enumerate() {
         if should_cancel() {
             return Err(CANCELLED.to_string());
         }
-        if chunk.trim().is_empty() {
-            translated.push((*chunk).to_string());
+        if segment.trim().is_empty() {
+            translated.push((*segment).to_string());
             on_progress(index as u32 + 1, total);
             continue;
         }
 
-        let result = translate_chunk(client, config, chunk, source, target, format)?;
+        let result = translate_chunk(client, config, segment, source, target, format)?;
         if detected_source.is_none() {
             detected_source = result.detected_source;
         }
@@ -98,10 +132,7 @@ pub fn translate_document(
         on_progress(index as u32 + 1, total);
     }
 
-    Ok(TranslateOutput {
-        text: join_chunks(&translated),
-        detected_source,
-    })
+    Ok((translated, detected_source))
 }
 
 /// Dispatches a single chunk to the configured backend.

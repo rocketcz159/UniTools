@@ -8,7 +8,7 @@
 pub mod commands;
 mod csv_json;
 mod csv_xml;
-mod docx;
+pub mod docx;
 mod excel_merge;
 mod markdown;
 mod text_tools;

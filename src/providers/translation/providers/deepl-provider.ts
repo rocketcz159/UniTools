@@ -7,6 +7,7 @@ import type {
 import { ok, err, type Result } from "@/types";
 import { useSettingsStore } from "@/store/settings-store";
 import { translateText } from "@/services/translation/translation-service";
+import { resolveTranslateConfig } from "../config";
 
 /**
  * DeepL backend — the highest-quality option for CS<->EN and the default for
@@ -28,15 +29,11 @@ export class DeepLProvider extends BaseTranslationProvider {
   async translate(
     request: TranslateRequest,
   ): Promise<Result<TranslateResponse>> {
-    const settings = useSettingsStore.getState();
-    if (!settings.deeplApiKey) return this.notConfigured();
+    const config = resolveTranslateConfig(this.info.id);
+    if (!config.ok) return config;
     try {
       const output = await translateText({
-        config: {
-          provider: "deepl",
-          apiKey: settings.deeplApiKey,
-          plan: settings.deeplPlan,
-        },
+        config: config.value,
         text: request.text,
         source: request.source,
         target: request.target,

@@ -86,3 +86,71 @@ export async function translateText(
     params.signal?.removeEventListener("abort", forwardCancel);
   }
 }
+
+/** Result of translating a whole document file. */
+export interface TranslateFileResult {
+  /** Absolute path of the written file. */
+  output: string;
+  /** Number of segments (paragraphs / pages) that were translated. */
+  segmentCount: number;
+  /** Source language a backend detected, when available. */
+  detectedSource?: string | null;
+}
+
+export interface TranslateFileParams {
+  config: TranslateBackendConfig;
+  /** Absolute path of the source document. */
+  input: string;
+  /** Absolute destination path for the translated file. */
+  output: string;
+  source: string;
+  target: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Translates a whole document file (text/Markdown/HTML/CSV/…, PDF or Word) via
+ * the native engine, keeping its structure. The output format follows the input
+ * (a PDF becomes plain text). Desktop only.
+ */
+export async function translateFile(
+  params: TranslateFileParams,
+): Promise<TranslateFileResult> {
+  if (!isTauriRuntime()) {
+    throw new Error("Translation is only available in the desktop app.");
+  }
+
+  const { invoke } = await import("@tauri-apps/api/core");
+  const { listen } = await import("@tauri-apps/api/event");
+
+  const jobId = crypto.randomUUID();
+  let unlisten: (() => void) | undefined;
+  if (params.onProgress) {
+    unlisten = await listen<ProgressPayload>(PROGRESS_EVENT, (event) => {
+      const { jobId: incoming, done, total } = event.payload;
+      if (incoming === jobId && total > 0) {
+        params.onProgress?.(Math.min(done / total, 1));
+      }
+    });
+  }
+
+  const forwardCancel = () => {
+    void invoke("translate_cancel", { jobId });
+  };
+  params.signal?.addEventListener("abort", forwardCancel);
+
+  try {
+    return await invoke<TranslateFileResult>("translate_document_file", {
+      jobId,
+      config: params.config,
+      input: params.input,
+      output: params.output,
+      source: params.source,
+      target: params.target,
+    });
+  } finally {
+    unlisten?.();
+    params.signal?.removeEventListener("abort", forwardCancel);
+  }
+}

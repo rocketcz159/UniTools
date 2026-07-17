@@ -4,6 +4,7 @@ import type { Plugin, ToolDescriptor } from "@/types";
 import { bootstrapTranslationProviders } from "@/providers/translation";
 
 const TranslatePage = lazy(() => import("./pages/TranslatePage"));
+const TranslateDocumentPage = lazy(() => import("./pages/TranslateDocumentPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -27,7 +28,9 @@ const tools: ToolDescriptor[] = [
     icon: FileText,
     route: "/translation/document",
     accepts: ["document", "pdf", "text"],
-    status: "planned",
+    keywords: ["translate", "document", "docx", "pdf", "překlad", "dokument"],
+    status: "available",
+    component: TranslateDocumentPage,
   },
 ];
 

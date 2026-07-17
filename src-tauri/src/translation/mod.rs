@@ -13,10 +13,12 @@
 
 pub mod commands;
 mod backends;
+mod document;
 mod translate;
 
 use tauri::AppHandle;
 
+pub use document::{translate_file, TranslateFileResult};
 pub use translate::{translate_document, TranslateConfig, TranslateOutput};
 
 // Cancellation is shared across every engine; re-export it for the command layer.
