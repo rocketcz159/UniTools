@@ -13,10 +13,12 @@
 
 pub mod commands;
 mod backends;
+mod chat;
 mod summarize;
 
 use tauri::AppHandle;
 
+pub use chat::{chat_over_document, ChatMessage, ChatOutput};
 pub use summarize::{summarize_document, AiConfig, SummarizeOutput};
 
 // Cancellation is shared across every engine; re-export it for the command layer.

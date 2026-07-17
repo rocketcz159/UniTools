@@ -21,6 +21,20 @@ pub(crate) fn chat_completion(
     system: &str,
     user: &str,
 ) -> Result<String, String> {
+    let messages = vec![
+        json!({ "role": "system", "content": system }),
+        json!({ "role": "user", "content": user }),
+    ];
+    send_chat(client, config, messages)
+}
+
+/// Sends an arbitrary message list to the chat completions endpoint and returns
+/// the assistant's reply text. Used by both summarization and chat-over-document.
+pub(crate) fn send_chat(
+    client: &Client,
+    config: &AiConfig,
+    messages: Vec<Value>,
+) -> Result<String, String> {
     let endpoint = config
         .endpoint
         .as_deref()
@@ -36,10 +50,7 @@ pub(crate) fn chat_completion(
     let body = json!({
         "model": model,
         "stream": false,
-        "messages": [
-            { "role": "system", "content": system },
-            { "role": "user", "content": user },
-        ],
+        "messages": messages,
     });
 
     let mut request = client.post(format!("{endpoint}/chat/completions")).json(&body);

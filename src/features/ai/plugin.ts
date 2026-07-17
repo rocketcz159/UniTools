@@ -4,6 +4,7 @@ import type { Plugin, ToolDescriptor } from "@/types";
 import { bootstrapAiProviders } from "@/providers/ai";
 
 const SummarizePage = lazy(() => import("./pages/SummarizePage"));
+const ChatPage = lazy(() => import("./pages/ChatPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -27,8 +28,10 @@ const tools: ToolDescriptor[] = [
     icon: MessageSquare,
     route: "/ai/chat",
     accepts: ["text", "document", "pdf"],
-    keywords: ["chat", "ask", "questions", "qa"],
-    status: "planned",
+    keywords: ["chat", "ask", "questions", "qa", "conversation"],
+    featured: true,
+    status: "available",
+    component: ChatPage,
   },
   {
     id: "ai.extract-tables",

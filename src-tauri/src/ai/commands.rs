@@ -10,8 +10,8 @@ use reqwest::blocking::Client;
 use tauri::AppHandle;
 
 use super::{
-    clear_cancel, emit_progress, is_cancelled, request_cancel, summarize_document, AiConfig,
-    SummarizeOutput,
+    chat_over_document, clear_cancel, emit_progress, is_cancelled, request_cancel,
+    summarize_document, AiConfig, ChatMessage, ChatOutput, SummarizeOutput,
 };
 
 /// Generous timeout: a large document or a local LLM can take a while.
@@ -49,6 +49,36 @@ pub async fn ai_summarize(
             &length,
             &language,
             |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Answers a conversation grounded in an optional document context.
+#[tauri::command]
+pub async fn ai_chat(
+    job_id: String,
+    config: AiConfig,
+    messages: Vec<ChatMessage>,
+    context: Option<String>,
+    language: Option<String>,
+) -> Result<ChatOutput, String> {
+    let cancel_job = job_id.clone();
+    let language = language.unwrap_or_else(|| "auto".to_string());
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        let client = build_client()?;
+        chat_over_document(
+            &client,
+            &config,
+            &messages,
+            context.as_deref(),
+            &language,
             || is_cancelled(&cancel_job),
         )
     })

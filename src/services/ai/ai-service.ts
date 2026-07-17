@@ -25,6 +25,17 @@ export interface SummarizeOutput {
   text: string;
 }
 
+/** One conversation turn (camelCase → Rust). */
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** Result returned by the chat command. */
+export interface ChatOutput {
+  text: string;
+}
+
 interface ProgressPayload {
   jobId: string;
   done: number;
@@ -79,6 +90,44 @@ export async function summarizeText(
     });
   } finally {
     unlisten?.();
+    params.signal?.removeEventListener("abort", forwardCancel);
+  }
+}
+
+export interface ChatParams {
+  config: AiBackendConfig;
+  messages: ChatTurn[];
+  /** Optional document the answers should be grounded in. */
+  context?: string;
+  language?: string;
+  signal?: AbortSignal;
+}
+
+/** Answers a conversation grounded in an optional document (desktop only). */
+export async function chatOverDocument(
+  params: ChatParams,
+): Promise<ChatOutput> {
+  if (!isTauriRuntime()) {
+    throw new Error("AI features are only available in the desktop app.");
+  }
+
+  const { invoke } = await import("@tauri-apps/api/core");
+  const jobId = crypto.randomUUID();
+
+  const forwardCancel = () => {
+    void invoke("ai_cancel", { jobId });
+  };
+  params.signal?.addEventListener("abort", forwardCancel);
+
+  try {
+    return await invoke<ChatOutput>("ai_chat", {
+      jobId,
+      config: params.config,
+      messages: params.messages,
+      context: params.context,
+      language: params.language,
+    });
+  } finally {
     params.signal?.removeEventListener("abort", forwardCancel);
   }
 }

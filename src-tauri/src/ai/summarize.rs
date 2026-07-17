@@ -44,7 +44,7 @@ pub struct SummarizeOutput {
 }
 
 /// Human-readable language name for prompts (`cs` → `Czech`).
-fn language_name(code: &str) -> &str {
+pub(crate) fn language_name(code: &str) -> &str {
     match code {
         "cs" => "Czech",
         "en" => "English",

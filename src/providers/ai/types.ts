@@ -40,6 +40,8 @@ export interface ChatRequest {
   messages: ChatMessage[];
   /** Optional document context for "chat over document". */
   context?: string;
+  /** Desired reply language (`auto` mirrors the question). */
+  language?: string;
   signal?: AbortSignal;
 }
 

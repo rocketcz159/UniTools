@@ -1,8 +1,13 @@
 import { BaseAIProvider } from "./base-ai-provider";
-import type { AIProviderInfo, SummarizeRequest } from "../types";
+import type { AIProviderInfo, ChatRequest, SummarizeRequest } from "../types";
 import { ok, err, type Result } from "@/types";
 import { useSettingsStore } from "@/store/settings-store";
-import { summarizeText } from "@/services/ai/ai-service";
+import {
+  chatOverDocument,
+  summarizeText,
+  type AiBackendConfig,
+  type ChatTurn,
+} from "@/services/ai/ai-service";
 
 /** True when an endpoint points at a local server (which needs no API key). */
 function isLocalEndpoint(endpoint: string): boolean {
@@ -23,7 +28,7 @@ export class OpenAIProvider extends BaseAIProvider {
     offline: false,
     capabilities: {
       summarize: true,
-      chat: false,
+      chat: true,
       ocr: false,
       extractTables: false,
       search: false,
@@ -37,17 +42,21 @@ export class OpenAIProvider extends BaseAIProvider {
     return Boolean(settings.aiApiKey) || isLocalEndpoint(settings.aiEndpoint);
   }
 
+  private backendConfig(): AiBackendConfig {
+    const settings = useSettingsStore.getState();
+    return {
+      provider: "openai",
+      endpoint: settings.aiEndpoint,
+      model: settings.aiModel,
+      apiKey: settings.aiApiKey,
+    };
+  }
+
   async summarize(req: SummarizeRequest): Promise<Result<string>> {
     if (!this.isConfigured()) return this.notConfigured();
-    const settings = useSettingsStore.getState();
     try {
       const output = await summarizeText({
-        config: {
-          provider: "openai",
-          endpoint: settings.aiEndpoint,
-          model: settings.aiModel,
-          apiKey: settings.aiApiKey,
-        },
+        config: this.backendConfig(),
         text: req.text,
         length: req.length,
         language: req.language,
@@ -59,6 +68,32 @@ export class OpenAIProvider extends BaseAIProvider {
       return err({
         code: "provider/summarize",
         message: cause instanceof Error ? cause.message : "Summarization failed.",
+        cause,
+      });
+    }
+  }
+
+  async chat(req: ChatRequest): Promise<Result<string>> {
+    if (!this.isConfigured()) return this.notConfigured();
+    try {
+      const messages: ChatTurn[] = req.messages
+        .filter((message) => message.role !== "system")
+        .map((message) => ({
+          role: message.role as "user" | "assistant",
+          content: message.content,
+        }));
+      const output = await chatOverDocument({
+        config: this.backendConfig(),
+        messages,
+        context: req.context,
+        language: req.language,
+        signal: req.signal,
+      });
+      return ok(output.text);
+    } catch (cause) {
+      return err({
+        code: "provider/chat",
+        message: cause instanceof Error ? cause.message : "Chat failed.",
         cause,
       });
     }
