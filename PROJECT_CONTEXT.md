@@ -4,7 +4,9 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — pure-Rust tools batch (no new dependencies). New this pass: (1) **PDF Extract pages** (`pdf.extract`, `pdf/extract.rs`) — pull selected ranges into one PDF in document order (reuses `expand_pages` + `organize_document`); command `pdf_extract`, `extractPdf()`, `ExtractPdfPage`. (2) **Word split** (`doc.word-split`, `documents/word_split.rs`) — split a `.docx` into one document per heading (level 1–3 selectable); command `doc_word_split` → `Vec<String>` paths, `splitWord()`, `WordSplitPage`. Shared docx reader/writer extracted to `documents/docx.rs` (`DocxParagraph{ heading_level, text }`, `read_docx_paragraphs`, `paragraph_from_text`), now used by both word_merge & word_split. (3) **PDF Watermark (text)** (`pdf.watermark`, `pdf/watermark.rs`) — diagonal, semi-transparent (ExtGState `ca`/`CA`) Helvetica text stamped on every page; adds font+gstate to page resources (handles inline/referenced/inherited resources) and appends a `q…Q` content stream; opacity slider; command `pdf_watermark`, `watermarkPdf()`, `WatermarkPdfPage`. Earlier this session: Word merge, PDF→Word, Excel merge, Markdown⇄HTML, Text tools, CSV⇄XML. **86 Rust tests pass** (11 new: 3 extract + 4 docx/split-shared + 5 word_split + 3 watermark, minus refactor); typecheck/lint/build clean. Remaining deferred (need a dependency/scope decision): Word→PDF, PDF→Excel, PDF→PPT, PDF→Image (C-backed rasteriser), PDF protect/unlock (encryption) and OCR (tesseract)._
+_Last updated: 2026-07-17 — **PDF Password protect / Unlock** (`pdf.protect` / `pdf.unlock`, `pdf/security.rs`) via `lopdf`'s built-in encryption — **no new dependency**. Protect encrypts every string/stream with **AES-128 (standard security handler, encryption revision V4)** using the chosen password as both the user (open) and owner (full-permissions) password; unlock authenticates the password, decrypts and drops the `/Encrypt` entry. AES-128 (V4) derives its file key from the password, so — unlike AES-256 (V5) — no random-number crate is needed; a `/ID` is synthesised (non-crypto `DefaultHasher`) when the source lacks one, since the key derivation needs it. Commands `pdf_protect` / `pdf_unlock` → output path; `protectPdf()` / `unlockPdf()`; `ProtectPdfPage` (password + confirm) / `UnlockPdfPage`. Both PDF descriptors are now `available` — only `pdf.ocr` remains `planned` (needs tesseract). **91 Rust tests pass** (+5 security: protect→unlock round-trip, wrong password, empty password, already-encrypted, not-encrypted); typecheck/lint/build clean._
+
+_Earlier 2026-07-17 — pure-Rust tools batch (no new dependencies). Included: (1) **PDF Extract pages** (`pdf.extract`, `pdf/extract.rs`) — pull selected ranges into one PDF in document order (reuses `expand_pages` + `organize_document`); command `pdf_extract`, `extractPdf()`, `ExtractPdfPage`. (2) **Word split** (`doc.word-split`, `documents/word_split.rs`) — split a `.docx` into one document per heading (level 1–3 selectable); command `doc_word_split` → `Vec<String>` paths, `splitWord()`, `WordSplitPage`. Shared docx reader/writer extracted to `documents/docx.rs` (`DocxParagraph{ heading_level, text }`, `read_docx_paragraphs`, `paragraph_from_text`), now used by both word_merge & word_split. (3) **PDF Watermark (text)** (`pdf.watermark`, `pdf/watermark.rs`) — diagonal, semi-transparent (ExtGState `ca`/`CA`) Helvetica text stamped on every page; adds font+gstate to page resources (handles inline/referenced/inherited resources) and appends a `q…Q` content stream; opacity slider; command `pdf_watermark`, `watermarkPdf()`, `WatermarkPdfPage`. Earlier this session: Word merge, PDF→Word, Excel merge, Markdown⇄HTML, Text tools, CSV⇄XML. **86 Rust tests pass** (11 new: 3 extract + 4 docx/split-shared + 5 word_split + 3 watermark, minus refactor); typecheck/lint/build clean. Remaining deferred (need a dependency/scope decision): Word→PDF, PDF→Excel, PDF→PPT, PDF→Image (C-backed rasteriser), PDF protect/unlock (encryption) and OCR (tesseract)._
 
 ---
 
@@ -137,11 +139,23 @@ drop-suggestions update automatically — no shell changes.
     inline/referenced/inherited resource dicts) and appends a self-contained
     `q…Q` content stream (45° `Tm`, centred, gray). Opacity slider (5–100%).
     `watermarkPdf()` + `WatermarkPdfPage`. Image watermarks are a future add.
+  - **Password protect ✅** `pdf_protect` (`pdf/security.rs`) — encrypts every
+    string/stream with **AES-128** (standard security handler, revision V4) via
+    `lopdf`'s built-in encryption (no new dep). The chosen password is used for
+    both the user (open) and owner (full-permissions) password. Synthesises a
+    trailer `/ID` (non-crypto `DefaultHasher`) when missing, as the file-key
+    derivation requires it. `protectPdf()` + `ProtectPdfPage` (password +
+    confirm).
+  - **Unlock ✅** `pdf_unlock` (`pdf/security.rs`) — authenticates the password,
+    decrypts every object and drops `/Encrypt`, saving an unencrypted copy.
+    Wrong password → friendly error; non-encrypted input rejected. `unlockPdf()`
+    + `UnlockPdfPage`.
   - Rust: `src-tauri/src/pdf/{merge,split,rotate,organize,compress,extract,
-    watermark,info}.rs` (pure algorithms + tests) + `commands.rs` + `mod.rs`.
-    Frontend: `src/features/pdf/pages/*` + `src/services/pdf/pdf-service.ts`.
-    PDF descriptors available: merge/split/compress/rotate/organize/extract/
-    watermark; still `planned`: protect/unlock (encryption) + ocr (tesseract).
+    watermark,security,info}.rs` (pure algorithms + tests) + `commands.rs` +
+    `mod.rs`. Frontend: `src/features/pdf/pages/*` +
+    `src/services/pdf/pdf-service.ts`. PDF descriptors available:
+    merge/split/compress/rotate/organize/extract/watermark/protect/unlock; only
+    `ocr` still `planned` (needs tesseract).
 - **Phase 2 — Images engine ✅ COMPLETE** (native Rust `image` 0.25 + lopdf).
   - **Convert ✅** `image_convert` — batch to PNG/JPEG/WebP(lossless)/BMP/TIFF/GIF;
     JPEG honours a quality slider.

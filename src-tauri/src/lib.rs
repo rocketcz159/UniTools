@@ -44,6 +44,8 @@ pub fn run() {
             pdf::commands::pdf_compress,
             pdf::commands::pdf_extract,
             pdf::commands::pdf_watermark,
+            pdf::commands::pdf_protect,
+            pdf::commands::pdf_unlock,
             pdf::commands::pdf_to_text,
             pdf::commands::pdf_to_word,
             pdf::commands::pdf_page_count,

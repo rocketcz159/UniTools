@@ -20,6 +20,8 @@ const OrganizePdfPage = lazy(() => import("./pages/OrganizePdfPage"));
 const CompressPdfPage = lazy(() => import("./pages/CompressPdfPage"));
 const ExtractPdfPage = lazy(() => import("./pages/ExtractPdfPage"));
 const WatermarkPdfPage = lazy(() => import("./pages/WatermarkPdfPage"));
+const ProtectPdfPage = lazy(() => import("./pages/ProtectPdfPage"));
+const UnlockPdfPage = lazy(() => import("./pages/UnlockPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -117,7 +119,9 @@ const tools: ToolDescriptor[] = [
     icon: Lock,
     route: "/pdf/protect",
     accepts: ["pdf"],
-    status: "planned",
+    keywords: ["encrypt", "password", "secure", "lock", "zaheslovat"],
+    status: "available",
+    component: ProtectPdfPage,
   },
   {
     id: "pdf.unlock",
@@ -127,7 +131,9 @@ const tools: ToolDescriptor[] = [
     icon: Unlock,
     route: "/pdf/unlock",
     accepts: ["pdf"],
-    status: "planned",
+    keywords: ["decrypt", "password", "remove", "unlock", "odemknout"],
+    status: "available",
+    component: UnlockPdfPage,
   },
   {
     id: "pdf.ocr",

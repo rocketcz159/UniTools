@@ -199,6 +199,60 @@ export function watermarkPdf(params: WatermarkPdfParams): Promise<string> {
   });
 }
 
+export interface ProtectPdfParams {
+  /** Absolute path of the PDF to protect. */
+  input: string;
+  /** Absolute destination path for the protected document. */
+  output: string;
+  /** Password required to open the resulting PDF. */
+  password: string;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Encrypts a PDF with a password (AES-128), returning the output path. */
+export function protectPdf(params: ProtectPdfParams): Promise<string> {
+  return runPdfCommand<string>({
+    command: "pdf_protect",
+    args: {
+      input: params.input,
+      output: params.output,
+      password: params.password,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
+export interface UnlockPdfParams {
+  /** Absolute path of the password-protected PDF. */
+  input: string;
+  /** Absolute destination path for the unlocked document. */
+  output: string;
+  /** Password that opens the source PDF. */
+  password: string;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Removes password protection from a PDF, returning the output path. */
+export function unlockPdf(params: UnlockPdfParams): Promise<string> {
+  return runPdfCommand<string>({
+    command: "pdf_unlock",
+    args: {
+      input: params.input,
+      output: params.output,
+      password: params.password,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 export interface RotatePdfParams {
   /** Absolute path of the PDF to rotate. */
   input: string;

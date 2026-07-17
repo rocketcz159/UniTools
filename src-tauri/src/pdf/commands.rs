@@ -9,8 +9,9 @@ use tauri::AppHandle;
 use super::{
     clear_cancel, compress_document, count_pages, emit_progress, extract_pages,
     extract_text_document, is_cancelled, merge_documents, organize_document, pdf_to_word_document,
-    request_cancel, rotate_document, split_document, watermark_document, CompressLevel,
-    CompressResult, ExtractTextResult, PageRange, TextFormat, WordResult,
+    protect_document, request_cancel, rotate_document, split_document, unlock_document,
+    watermark_document, CompressLevel, CompressResult, ExtractTextResult, PageRange, TextFormat,
+    WordResult,
 };
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
@@ -213,6 +214,66 @@ pub async fn pdf_watermark(
             &output,
             &text,
             opacity,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome.map(|()| result_path)
+}
+
+/// Encrypts `input` with `password` (AES-128) and writes the protected PDF to
+/// `output`. Returns the output path on success.
+#[tauri::command]
+pub async fn pdf_protect(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    password: String,
+) -> Result<String, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let result_path = output.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        protect_document(
+            &input,
+            &output,
+            &password,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome.map(|()| result_path)
+}
+
+/// Removes password protection from `input` using `password`, writing the
+/// unlocked PDF to `output`. Returns the output path on success.
+#[tauri::command]
+pub async fn pdf_unlock(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    password: String,
+) -> Result<String, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let result_path = output.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        unlock_document(
+            &input,
+            &output,
+            &password,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )
