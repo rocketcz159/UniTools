@@ -9,8 +9,8 @@ use tauri::AppHandle;
 use super::{
     clear_cancel, csv_to_json_file, csv_to_xml_file, emit_progress, html_to_markdown_file,
     is_cancelled, json_to_csv_file, markdown_to_html_file, merge_documents, merge_workbooks,
-    request_cancel, transform_text_file, xml_to_csv_file, ConvertResult, DocxMergeResult,
-    MergeResult, TextResult, TextTransformOptions,
+    request_cancel, split_document_by_heading, transform_text_file, xml_to_csv_file, ConvertResult,
+    DocxMergeResult, MergeResult, TextResult, TextTransformOptions,
 };
 
 /// Derives a document title from an output path's file stem (fallback "Document").
@@ -251,6 +251,35 @@ pub async fn doc_word_merge(
         merge_documents(
             &inputs,
             &output,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome
+}
+
+/// Splits a `.docx` into one document per heading (at or above `heading_level`),
+/// written into `output_dir`. Returns the created paths.
+#[tauri::command]
+pub async fn doc_word_split(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output_dir: String,
+    heading_level: u8,
+) -> Result<Vec<String>, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        split_document_by_heading(
+            &input,
+            &output_dir,
+            heading_level,
             |done, total| emit_progress(&app, &progress_job, done, total),
             || is_cancelled(&cancel_job),
         )

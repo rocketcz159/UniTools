@@ -1,19 +1,16 @@
-//! Word document merge built on the `zip` + `quick-xml` reader and `docx-rs`.
+//! Word document merge built on the shared `docx` reader/writer helpers.
 //!
 //! Every input `.docx` is concatenated into a single output `.docx`, separated
 //! by page breaks. This is a **text-level** merge: it reads each document's
-//! paragraph text (from `word/document.xml`) and re-emits one Word paragraph per
-//! source paragraph. Styles, images, tables, headers/footers and exact
-//! formatting are not preserved — only the readable paragraph text.
+//! paragraph text and re-emits one Word paragraph per source paragraph. Styles,
+//! images, tables, headers/footers and exact formatting are not preserved.
 //!
 //! `.docx` is the only supported input (the modern Open XML format). Legacy
 //! binary `.doc` files are not readable here.
 
-use std::io::Read;
-
 use docx_rs::{BreakType, Docx, Paragraph, Run};
-use quick_xml::events::Event;
-use quick_xml::reader::Reader;
+
+use super::docx::{paragraph_from_text, read_docx_paragraphs};
 
 const CANCELLED: &str = "Operation cancelled.";
 
@@ -27,94 +24,6 @@ pub struct DocxMergeResult {
     pub document_count: u32,
     /// Total number of paragraphs written across all documents.
     pub paragraph_count: u64,
-}
-
-/// Reads the paragraph text of a `.docx` by parsing its `word/document.xml`.
-///
-/// Each `<w:p>` becomes one string; `<w:t>` runs are concatenated, `<w:tab/>`
-/// becomes a tab and `<w:br/>` / `<w:cr/>` become a newline inside the
-/// paragraph. Empty paragraphs are preserved to keep the document's spacing.
-fn read_docx_paragraphs(path: &str) -> Result<Vec<String>, String> {
-    let file =
-        std::fs::File::open(path).map_err(|error| format!("Could not open \"{path}\": {error}"))?;
-    let mut archive = zip::ZipArchive::new(file)
-        .map_err(|error| format!("\"{path}\" is not a valid .docx file: {error}"))?;
-
-    let mut document = archive.by_name("word/document.xml").map_err(|_| {
-        format!("\"{path}\" is not a Word .docx file (missing word/document.xml).")
-    })?;
-    let mut xml = String::new();
-    document
-        .read_to_string(&mut xml)
-        .map_err(|error| format!("Could not read \"{path}\": {error}"))?;
-
-    let mut reader = Reader::from_str(&xml);
-    reader.config_mut().trim_text(false);
-
-    let mut paragraphs: Vec<String> = Vec::new();
-    let mut current: Option<String> = None;
-    let mut in_text = false;
-
-    loop {
-        match reader.read_event() {
-            Ok(Event::Start(element)) => match element.name().as_ref() {
-                b"w:p" => current = Some(String::new()),
-                b"w:t" => in_text = true,
-                _ => {}
-            },
-            Ok(Event::Empty(element)) => {
-                if let Some(buffer) = current.as_mut() {
-                    match element.name().as_ref() {
-                        b"w:tab" => buffer.push('\t'),
-                        b"w:br" | b"w:cr" => buffer.push('\n'),
-                        _ => {}
-                    }
-                }
-            }
-            Ok(Event::Text(text)) => {
-                if in_text {
-                    if let Some(buffer) = current.as_mut() {
-                        let decoded = text
-                            .decode()
-                            .map_err(|error| format!("Invalid text encoding in \"{path}\": {error}"))?;
-                        buffer.push_str(&decoded);
-                    }
-                }
-            }
-            Ok(Event::End(element)) => match element.name().as_ref() {
-                b"w:t" => in_text = false,
-                b"w:p" => {
-                    if let Some(buffer) = current.take() {
-                        paragraphs.push(buffer);
-                    }
-                }
-                _ => {}
-            },
-            Ok(Event::Eof) => break,
-            Err(error) => return Err(format!("Could not parse \"{path}\": {error}")),
-            _ => {}
-        }
-    }
-
-    Ok(paragraphs)
-}
-
-/// Turns a paragraph string into a Word paragraph. Newlines within the text
-/// (from `<w:br/>`) become line breaks inside the single paragraph.
-fn build_paragraph(text: &str) -> Paragraph {
-    if text.is_empty() {
-        return Paragraph::new();
-    }
-
-    let paragraph = Paragraph::new();
-    let mut run = Run::new();
-    for (index, line) in text.split('\n').enumerate() {
-        if index > 0 {
-            run = run.add_break(BreakType::TextWrapping);
-        }
-        run = run.add_text(line);
-    }
-    paragraph.add_run(run)
 }
 
 /// Merges every `.docx` in `inputs` into a single `.docx` at `output`, inserting
@@ -147,8 +56,8 @@ pub fn merge_documents(
                 .add_paragraph(Paragraph::new().add_run(Run::new().add_break(BreakType::Page)));
         }
 
-        for text in &paragraphs {
-            docx = docx.add_paragraph(build_paragraph(text));
+        for paragraph in &paragraphs {
+            docx = docx.add_paragraph(paragraph_from_text(&paragraph.text));
             paragraph_count += 1;
         }
 
@@ -174,29 +83,12 @@ pub fn merge_documents(
 
 #[cfg(test)]
 mod tests {
+    use super::super::docx::read_docx_paragraphs;
+    use super::super::docx::test_support::make_docx;
     use super::*;
 
     fn temp_path(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(name)
-    }
-
-    /// Writes a `.docx` whose body is one paragraph per given line.
-    fn make_docx(path: &std::path::Path, paragraphs: &[&str]) {
-        let mut docx = Docx::new();
-        for text in paragraphs {
-            docx = docx.add_paragraph(Paragraph::new().add_run(Run::new().add_text(*text)));
-        }
-        let file = std::fs::File::create(path).unwrap();
-        docx.build().pack(file).unwrap();
-    }
-
-    #[test]
-    fn reads_paragraph_text_from_a_docx() {
-        let path = temp_path("unitools_wordread.docx");
-        make_docx(&path, &["Alpha", "Beta", "Gamma"]);
-
-        let paragraphs = read_docx_paragraphs(path.to_str().unwrap()).unwrap();
-        assert_eq!(paragraphs, vec!["Alpha", "Beta", "Gamma"]);
     }
 
     #[test]
@@ -227,23 +119,14 @@ mod tests {
 
         // The merged document must contain the text of both inputs.
         let merged = read_docx_paragraphs(output.to_str().unwrap()).unwrap();
-        assert!(merged.iter().any(|paragraph| paragraph == "A1"));
-        assert!(merged.iter().any(|paragraph| paragraph == "B1"));
+        assert!(merged.iter().any(|paragraph| paragraph.text == "A1"));
+        assert!(merged.iter().any(|paragraph| paragraph.text == "B1"));
     }
 
     #[test]
     fn rejects_empty_input() {
         let error = merge_documents(&[], "unused.docx", |_, _| {}, || false).unwrap_err();
         assert!(error.contains("at least one"));
-    }
-
-    #[test]
-    fn rejects_a_non_docx_file() {
-        let path = temp_path("unitools_notdocx.docx");
-        std::fs::write(&path, b"this is not a zip").unwrap();
-
-        let error = read_docx_paragraphs(path.to_str().unwrap()).unwrap_err();
-        assert!(error.contains("not a valid .docx"));
     }
 
     #[test]

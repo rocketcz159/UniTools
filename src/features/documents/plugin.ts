@@ -16,6 +16,7 @@ const ExcelMergePage = lazy(() => import("./pages/ExcelMergePage"));
 const MarkdownPage = lazy(() => import("./pages/MarkdownPage"));
 const TextToolsPage = lazy(() => import("./pages/TextToolsPage"));
 const WordMergePage = lazy(() => import("./pages/WordMergePage"));
+const WordSplitPage = lazy(() => import("./pages/WordSplitPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -38,7 +39,9 @@ const tools: ToolDescriptor[] = [
     icon: Scissors,
     route: "/documents/word-split",
     accepts: ["document"],
-    status: "planned",
+    keywords: ["word", "docx", "split", "sections", "headings"],
+    status: "available",
+    component: WordSplitPage,
   },
   {
     id: "doc.excel-merge",

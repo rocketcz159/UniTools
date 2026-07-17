@@ -8,10 +8,12 @@
 pub mod commands;
 mod csv_json;
 mod csv_xml;
+mod docx;
 mod excel_merge;
 mod markdown;
 mod text_tools;
 mod word_merge;
+mod word_split;
 
 use tauri::AppHandle;
 
@@ -21,6 +23,7 @@ pub use excel_merge::{merge_workbooks, MergeResult};
 pub use markdown::{html_to_markdown_file, markdown_to_html_file};
 pub use text_tools::{transform_text_file, TextTransformOptions};
 pub use word_merge::{merge_documents, DocxMergeResult};
+pub use word_split::split_document_by_heading;
 
 /// Outcome of a text-oriented conversion (Markdown/HTML/plain text).
 #[derive(Debug, serde::Serialize)]

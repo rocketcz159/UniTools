@@ -244,3 +244,33 @@ export function mergeWord(params: MergeWordParams): Promise<WordMergeResult> {
     signal: params.signal,
   });
 }
+
+export interface SplitWordParams {
+  /** Absolute path of the .docx to split. */
+  input: string;
+  /** Absolute destination directory for the produced section documents. */
+  outputDir: string;
+  /** Split at every heading whose level is at or above this value (1-based). */
+  headingLevel: number;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Splits a .docx into one document per heading-delimited section (desktop only),
+ * returning the created file paths.
+ */
+export function splitWord(params: SplitWordParams): Promise<string[]> {
+  return runDocumentCommand<string[]>({
+    command: "doc_word_split",
+    args: {
+      input: params.input,
+      outputDir: params.outputDir,
+      headingLevel: params.headingLevel,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
