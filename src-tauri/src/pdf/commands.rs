@@ -9,8 +9,8 @@ use tauri::AppHandle;
 use super::{
     clear_cancel, compress_document, count_pages, emit_progress, extract_pages,
     extract_text_document, is_cancelled, merge_documents, organize_document, pdf_to_word_document,
-    request_cancel, rotate_document, split_document, CompressLevel, CompressResult,
-    ExtractTextResult, PageRange, TextFormat, WordResult,
+    request_cancel, rotate_document, split_document, watermark_document, CompressLevel,
+    CompressResult, ExtractTextResult, PageRange, TextFormat, WordResult,
 };
 
 /// Merges `inputs` (in order) into a single PDF at `output`.
@@ -190,6 +190,38 @@ pub async fn pdf_compress(
 
     clear_cancel(&job_id);
     outcome
+}
+
+/// Stamps `text` diagonally across every page of `input`, writing the result to
+/// `output`. `opacity` (0–1) controls the stamp's translucency.
+#[tauri::command]
+pub async fn pdf_watermark(
+    app: AppHandle,
+    job_id: String,
+    input: String,
+    output: String,
+    text: String,
+    opacity: f32,
+) -> Result<String, String> {
+    let progress_job = job_id.clone();
+    let cancel_job = job_id.clone();
+    let result_path = output.clone();
+
+    let outcome = tauri::async_runtime::spawn_blocking(move || {
+        watermark_document(
+            &input,
+            &output,
+            &text,
+            opacity,
+            |done, total| emit_progress(&app, &progress_job, done, total),
+            || is_cancelled(&cancel_job),
+        )
+    })
+    .await
+    .map_err(|error| error.to_string())?;
+
+    clear_cancel(&job_id);
+    outcome.map(|()| result_path)
 }
 
 /// Extracts the text layer of `input` and writes it to `output` in the given

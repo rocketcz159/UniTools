@@ -4,7 +4,7 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — Phase 3 (Conversion + Documents), pure-Rust Office tools. New this pass: **Word merge** (`doc.word-merge`, `documents/word_merge.rs`) — concatenates every input `.docx` into one `.docx`, page-break separated. **Text-level** merge (no styles/images/tables): reads each doc's paragraph text from `word/document.xml` via the already-present `zip` + `quick-xml` (no new dependency), re-emits one Word paragraph per source paragraph via `docx-rs`; `<w:br/>`→line break, `<w:tab/>`→tab, empty paragraphs preserved. `.docx` only (legacy `.doc` not readable). `DocxMergeResult { output, documentCount, paragraphCount }`, command `doc_word_merge`, per-file progress + cancel on `documents:progress`/`doc_cancel`. Frontend: `features/documents/pages/WordMergePage.tsx` (multi-file `FileStager`, restricts to .docx) + `mergeWord()`. 72 Rust tests pass (5 new); typecheck/lint/build clean. Earlier this session: PDF→Word, Excel merge, Markdown⇄HTML, Text tools, CSV⇄XML. Remaining deferred: Word→PDF, PDF→Excel, PDF→PPT, Word split (layout/format complexity) and PDF→Image (needs a C-backed rasteriser) — flagged for a dependency/scope decision._
+_Last updated: 2026-07-17 — pure-Rust tools batch (no new dependencies). New this pass: (1) **PDF Extract pages** (`pdf.extract`, `pdf/extract.rs`) — pull selected ranges into one PDF in document order (reuses `expand_pages` + `organize_document`); command `pdf_extract`, `extractPdf()`, `ExtractPdfPage`. (2) **Word split** (`doc.word-split`, `documents/word_split.rs`) — split a `.docx` into one document per heading (level 1–3 selectable); command `doc_word_split` → `Vec<String>` paths, `splitWord()`, `WordSplitPage`. Shared docx reader/writer extracted to `documents/docx.rs` (`DocxParagraph{ heading_level, text }`, `read_docx_paragraphs`, `paragraph_from_text`), now used by both word_merge & word_split. (3) **PDF Watermark (text)** (`pdf.watermark`, `pdf/watermark.rs`) — diagonal, semi-transparent (ExtGState `ca`/`CA`) Helvetica text stamped on every page; adds font+gstate to page resources (handles inline/referenced/inherited resources) and appends a `q…Q` content stream; opacity slider; command `pdf_watermark`, `watermarkPdf()`, `WatermarkPdfPage`. Earlier this session: Word merge, PDF→Word, Excel merge, Markdown⇄HTML, Text tools, CSV⇄XML. **86 Rust tests pass** (11 new: 3 extract + 4 docx/split-shared + 5 word_split + 3 watermark, minus refactor); typecheck/lint/build clean. Remaining deferred (need a dependency/scope decision): Word→PDF, PDF→Excel, PDF→PPT, PDF→Image (C-backed rasteriser), PDF protect/unlock (encryption) and OCR (tesseract)._
 
 ---
 
@@ -127,11 +127,21 @@ drop-suggestions update automatically — no shell changes.
     (re)compression, prune, drop empty streams, id compaction) at Low/Medium/
     High; never grows the file; returns real byte savings. NOTE: image
     downsampling (lossy) is a future enhancement (needs the `image` feature).
-  - Rust: `src-tauri/src/pdf/{merge,split,rotate,organize,compress,info}.rs`
-    (pure algorithms + tests) + `commands.rs` + `mod.rs`. 15 unit tests pass.
+  - **Extract pages ✅** `pdf_extract` (`pdf/extract.rs`) — pull selected page
+    ranges into one new PDF, in document order. Reuses `expand_pages` +
+    `organize_document` (delete-others + reparent + prune). `extractPdf()` +
+    `ExtractPdfPage` (range input like Split).
+  - **Watermark (text) ✅** `pdf_watermark` (`pdf/watermark.rs`) — diagonal,
+    semi-transparent Helvetica text stamped on every page. Ensures a font +
+    translucent `ExtGState` (`ca`/`CA`) live in each page's resources (normalises
+    inline/referenced/inherited resource dicts) and appends a self-contained
+    `q…Q` content stream (45° `Tm`, centred, gray). Opacity slider (5–100%).
+    `watermarkPdf()` + `WatermarkPdfPage`. Image watermarks are a future add.
+  - Rust: `src-tauri/src/pdf/{merge,split,rotate,organize,compress,extract,
+    watermark,info}.rs` (pure algorithms + tests) + `commands.rs` + `mod.rs`.
     Frontend: `src/features/pdf/pages/*` + `src/services/pdf/pdf-service.ts`.
-    All PDF tool descriptors are `status: "available"` (extract/watermark/
-    protect/unlock/ocr still `planned`).
+    PDF descriptors available: merge/split/compress/rotate/organize/extract/
+    watermark; still `planned`: protect/unlock (encryption) + ocr (tesseract).
 - **Phase 2 — Images engine ✅ COMPLETE** (native Rust `image` 0.25 + lopdf).
   - **Convert ✅** `image_convert` — batch to PNG/JPEG/WebP(lossless)/BMP/TIFF/GIF;
     JPEG honours a quality slider.
@@ -243,13 +253,21 @@ drop-suggestions update automatically — no shell changes.
     Rust: `documents/word_merge.rs` (`DocxMergeResult { output, documentCount,
     paragraphCount }`; 5 tests, per-file progress + cancel). Frontend:
     `features/documents/pages/WordMergePage.tsx` (multi-file `FileStager`,
-    restricts to .docx) + `mergeWord()`; command `doc_word_merge`. Documents now
-    expose 7 tools (6 available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML, Text tools,
-    Excel merge, Word merge; only Word split still `planned`).
+    restricts to .docx) + `mergeWord()`; command `doc_word_merge`.
+  - **Word split ✅** `doc.word-split` (`documents/word_split.rs`) — split one
+    `.docx` into one document per heading (a `Heading{N}` at or above the chosen
+    level 1–3 starts a new section; leading content becomes its own section).
+    Text-level; outputs `<stem>-NN-<slug>.docx` into a chosen folder. Command
+    `doc_word_split` → `Vec<String>`; `splitWord()` + `WordSplitPage`. Shared
+    docx read/write now lives in `documents/docx.rs` (`DocxParagraph`,
+    `read_docx_paragraphs` with `Heading{N}` detection, `paragraph_from_text`),
+    used by both word_merge & word_split. Documents expose 7 tools, all
+    available: CSV⇄JSON, CSV⇄XML, Markdown⇄HTML, Text tools, Excel merge, Word
+    merge, Word split.
   - **Deferred (need a dependency/scope decision):** Word→PDF, PDF→Excel,
-    PDF→PPT and Word split (full layout engine or complex Office-format
-    manipulation, low fidelity); PDF→image needs a native PDF rasteriser (e.g.
-    pdfium, C-backed). Not pulled in yet — flag to the user before adding.
+    PDF→PPT (full layout engine or complex Office-format manipulation, low
+    fidelity); PDF→image needs a native PDF rasteriser (e.g. pdfium, C-backed).
+    Not pulled in yet — flag to the user before adding.
 - Phase 4 — Real translation backends (secure keys in Rust).
 - Phase 5 — AI features (summaries/OCR/chat-over-doc/tables/search).
 - Phase 6 — External plugin discovery, auto-update, i18n, virtualization, signing.

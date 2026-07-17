@@ -19,6 +19,7 @@ const RotatePdfPage = lazy(() => import("./pages/RotatePdfPage"));
 const OrganizePdfPage = lazy(() => import("./pages/OrganizePdfPage"));
 const CompressPdfPage = lazy(() => import("./pages/CompressPdfPage"));
 const ExtractPdfPage = lazy(() => import("./pages/ExtractPdfPage"));
+const WatermarkPdfPage = lazy(() => import("./pages/WatermarkPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -99,12 +100,14 @@ const tools: ToolDescriptor[] = [
   {
     id: "pdf.watermark",
     title: "Watermark",
-    description: "Add text or image watermarks.",
+    description: "Stamp diagonal text across every page.",
     category: "pdf",
     icon: Stamp,
     route: "/pdf/watermark",
     accepts: ["pdf"],
-    status: "planned",
+    keywords: ["watermark", "stamp", "text", "confidential"],
+    status: "available",
+    component: WatermarkPdfPage,
   },
   {
     id: "pdf.protect",

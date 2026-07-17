@@ -16,6 +16,7 @@ mod organize;
 mod rotate;
 mod split;
 mod to_word;
+mod watermark;
 
 use tauri::AppHandle;
 
@@ -28,6 +29,7 @@ pub use organize::organize_document;
 pub use rotate::rotate_document;
 pub use split::{split_document, PageRange};
 pub use to_word::{pdf_to_word_document, WordResult};
+pub use watermark::watermark_document;
 
 // Cancellation is shared across every engine; re-export it so this module's
 // command layer keeps a stable, engine-local surface.

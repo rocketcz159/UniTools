@@ -169,6 +169,36 @@ export function extractPdf(params: ExtractPdfParams): Promise<string> {
   });
 }
 
+export interface WatermarkPdfParams {
+  /** Absolute path of the PDF to watermark. */
+  input: string;
+  /** Absolute destination path for the watermarked document. */
+  output: string;
+  /** The watermark text stamped diagonally across every page. */
+  text: string;
+  /** Stamp opacity from 0 (transparent) to 1 (opaque). */
+  opacity: number;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Stamps diagonal text across every page of a PDF, returning the output path. */
+export function watermarkPdf(params: WatermarkPdfParams): Promise<string> {
+  return runPdfCommand<string>({
+    command: "pdf_watermark",
+    args: {
+      input: params.input,
+      output: params.output,
+      text: params.text,
+      opacity: params.opacity,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 export interface RotatePdfParams {
   /** Absolute path of the PDF to rotate. */
   input: string;
