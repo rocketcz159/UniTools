@@ -12,6 +12,7 @@ mod documents;
 mod imaging;
 mod jobs;
 mod pdf;
+mod secrets;
 mod translation;
 
 use serde::Serialize;
@@ -82,7 +83,10 @@ pub fn run() {
             ai::commands::ai_summarize,
             ai::commands::ai_chat,
             ai::commands::ai_extract_tables,
-            ai::commands::ai_cancel
+            ai::commands::ai_cancel,
+            secrets::commands::secret_set,
+            secrets::commands::secret_has,
+            secrets::commands::secret_delete
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UniTools application");

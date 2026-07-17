@@ -25,18 +25,40 @@ fn build_client() -> Result<Client, String> {
         .map_err(|error| format!("Could not create the HTTP client: {error}"))
 }
 
+/// Fills the API key from the OS keychain when the frontend didn't supply one.
+/// Keys are stored per provider so they never travel through the webview.
+fn resolve_api_key(config: &mut TranslateConfig) {
+    let already_set = config
+        .api_key
+        .as_deref()
+        .map(|key| !key.is_empty())
+        .unwrap_or(false);
+    if already_set {
+        return;
+    }
+    let secret_id = match config.provider.as_str() {
+        "deepl" => Some("deepl"),
+        "libretranslate" => Some("libretranslate"),
+        _ => None,
+    };
+    if let Some(id) = secret_id {
+        config.api_key = crate::secrets::lookup(id);
+    }
+}
+
 /// Translates `text` from `source` to `target` using the configured backend,
 /// returning the translation and any detected source language.
 #[tauri::command]
 pub async fn translate_text(
     app: AppHandle,
     job_id: String,
-    config: TranslateConfig,
+    mut config: TranslateConfig,
     text: String,
     source: String,
     target: String,
     format: Option<String>,
 ) -> Result<TranslateOutput, String> {
+    resolve_api_key(&mut config);
     let progress_job = job_id.clone();
     let cancel_job = job_id.clone();
 
@@ -67,12 +89,13 @@ pub async fn translate_text(
 pub async fn translate_document_file(
     app: AppHandle,
     job_id: String,
-    config: TranslateConfig,
+    mut config: TranslateConfig,
     input: String,
     output: String,
     source: String,
     target: String,
 ) -> Result<TranslateFileResult, String> {
+    resolve_api_key(&mut config);
     let progress_job = job_id.clone();
     let cancel_job = job_id.clone();
 

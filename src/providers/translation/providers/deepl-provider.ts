@@ -23,7 +23,7 @@ export class DeepLProvider extends BaseTranslationProvider {
   };
 
   isConfigured(): boolean {
-    return Boolean(useSettingsStore.getState().deeplApiKey);
+    return useSettingsStore.getState().deeplKeySet;
   }
 
   async translate(

@@ -25,16 +25,30 @@ fn build_client() -> Result<Client, String> {
         .map_err(|error| format!("Could not create the HTTP client: {error}"))
 }
 
+/// Fills the API key from the OS keychain when the frontend didn't supply one,
+/// so the key never travels through the webview.
+fn resolve_api_key(config: &mut AiConfig) {
+    let already_set = config
+        .api_key
+        .as_deref()
+        .map(|key| !key.is_empty())
+        .unwrap_or(false);
+    if !already_set {
+        config.api_key = crate::secrets::lookup("ai");
+    }
+}
+
 /// Summarizes `text` with the configured backend, returning the summary.
 #[tauri::command]
 pub async fn ai_summarize(
     app: AppHandle,
     job_id: String,
-    config: AiConfig,
+    mut config: AiConfig,
     text: String,
     length: Option<String>,
     language: Option<String>,
 ) -> Result<SummarizeOutput, String> {
+    resolve_api_key(&mut config);
     let progress_job = job_id.clone();
     let cancel_job = job_id.clone();
     let length = length.unwrap_or_else(|| "medium".to_string());
@@ -63,11 +77,12 @@ pub async fn ai_summarize(
 #[tauri::command]
 pub async fn ai_chat(
     job_id: String,
-    config: AiConfig,
+    mut config: AiConfig,
     messages: Vec<ChatMessage>,
     context: Option<String>,
     language: Option<String>,
 ) -> Result<ChatOutput, String> {
+    resolve_api_key(&mut config);
     let cancel_job = job_id.clone();
     let language = language.unwrap_or_else(|| "auto".to_string());
 
@@ -93,9 +108,10 @@ pub async fn ai_chat(
 #[tauri::command]
 pub async fn ai_extract_tables(
     job_id: String,
-    config: AiConfig,
+    mut config: AiConfig,
     text: String,
 ) -> Result<TablesOutput, String> {
+    resolve_api_key(&mut config);
     let cancel_job = job_id.clone();
 
     let outcome = tauri::async_runtime::spawn_blocking(move || {

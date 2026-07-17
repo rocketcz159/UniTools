@@ -19,20 +19,23 @@ export interface SettingsState {
   aiEndpoint: string;
   /** Model used for AI features (e.g. `gpt-4o-mini`). */
   aiModel: string;
-  /** API key for hosted AI backends (empty for keyless local servers). */
-  aiApiKey: string;
   /** Base URL of the local Ollama server. */
   ollamaEndpoint: string;
   /** Ollama model used for translation (e.g. `llama3.1`). */
   ollamaModel: string;
-  /** DeepL API key (empty => DeepL unavailable). */
-  deeplApiKey: string;
   /** DeepL plan selecting the API host. */
   deeplPlan: "free" | "pro";
   /** Base URL of a self-hosted LibreTranslate server. */
   libreEndpoint: string;
-  /** Optional LibreTranslate API key. */
-  libreApiKey: string;
+  /**
+   * Presence flags mirroring the OS keychain. The keys themselves are stored
+   * securely by Rust (see `services/secrets`); these booleans only tell the UI
+   * whether a key exists so that `isConfigured()` stays synchronous. They are
+   * refreshed from the keychain at bootstrap.
+   */
+  aiKeySet: boolean;
+  deeplKeySet: boolean;
+  libreKeySet: boolean;
   /** Keyboard shortcuts keyed by command id. */
   shortcuts: Record<string, string>;
 
@@ -46,13 +49,13 @@ export interface SettingsState {
   setAiProvider: (id: string) => void;
   setAiEndpoint: (value: string) => void;
   setAiModel: (value: string) => void;
-  setAiApiKey: (value: string) => void;
   setOllamaEndpoint: (value: string) => void;
   setOllamaModel: (value: string) => void;
-  setDeeplApiKey: (value: string) => void;
   setDeeplPlan: (value: "free" | "pro") => void;
   setLibreEndpoint: (value: string) => void;
-  setLibreApiKey: (value: string) => void;
+  setAiKeySet: (value: boolean) => void;
+  setDeeplKeySet: (value: boolean) => void;
+  setLibreKeySet: (value: boolean) => void;
   setShortcut: (commandId: string, keys: string) => void;
 }
 
@@ -76,13 +79,13 @@ export const useSettingsStore = create<SettingsState>()(
       aiProviderId: "openai",
       aiEndpoint: "https://api.openai.com/v1",
       aiModel: "gpt-4o-mini",
-      aiApiKey: "",
       ollamaEndpoint: "http://127.0.0.1:11434",
       ollamaModel: "llama3.1",
-      deeplApiKey: "",
       deeplPlan: "free",
       libreEndpoint: "http://127.0.0.1:5000",
-      libreApiKey: "",
+      aiKeySet: false,
+      deeplKeySet: false,
+      libreKeySet: false,
       shortcuts: DEFAULT_SHORTCUTS,
 
       setTheme: (theme) => set({ theme }),
@@ -97,13 +100,13 @@ export const useSettingsStore = create<SettingsState>()(
       setAiProvider: (aiProviderId) => set({ aiProviderId }),
       setAiEndpoint: (aiEndpoint) => set({ aiEndpoint }),
       setAiModel: (aiModel) => set({ aiModel }),
-      setAiApiKey: (aiApiKey) => set({ aiApiKey }),
       setOllamaEndpoint: (ollamaEndpoint) => set({ ollamaEndpoint }),
       setOllamaModel: (ollamaModel) => set({ ollamaModel }),
-      setDeeplApiKey: (deeplApiKey) => set({ deeplApiKey }),
       setDeeplPlan: (deeplPlan) => set({ deeplPlan }),
       setLibreEndpoint: (libreEndpoint) => set({ libreEndpoint }),
-      setLibreApiKey: (libreApiKey) => set({ libreApiKey }),
+      setAiKeySet: (aiKeySet) => set({ aiKeySet }),
+      setDeeplKeySet: (deeplKeySet) => set({ deeplKeySet }),
+      setLibreKeySet: (libreKeySet) => set({ libreKeySet }),
       setShortcut: (commandId, keys) =>
         set((s) => ({ shortcuts: { ...s.shortcuts, [commandId]: keys } })),
     }),

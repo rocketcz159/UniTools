@@ -12,6 +12,7 @@ import {
 import { translationRegistry } from "@/providers/translation";
 import { aiRegistry } from "@/providers/ai";
 import { useI18n } from "@/hooks/use-i18n";
+import { SecretKeyField } from "@/components/common/SecretKeyField";
 
 function Row({
   title,
@@ -183,12 +184,11 @@ export default function SettingsPage() {
           {s.translationProviderId === "deepl" && (
             <>
               <Row title={t("settings.deeplKey")} description={t("settings.deeplKeyDesc")}>
-                <Input
-                  type="password"
-                  className="w-56"
+                <SecretKeyField
+                  id="deepl"
+                  present={s.deeplKeySet}
+                  onPresenceChange={s.setDeeplKeySet}
                   placeholder="xxxxxxxx-xxxx-…"
-                  value={s.deeplApiKey}
-                  onChange={(e) => s.setDeeplApiKey(e.target.value)}
                 />
               </Row>
               <Row title={t("settings.deeplPlan")} description={t("settings.deeplPlanDesc")}>
@@ -223,12 +223,11 @@ export default function SettingsPage() {
                 title={t("settings.libreKey")}
                 description={t("settings.libreKeyDesc")}
               >
-                <Input
-                  type="password"
-                  className="w-56"
+                <SecretKeyField
+                  id="libretranslate"
+                  present={s.libreKeySet}
+                  onPresenceChange={s.setLibreKeySet}
                   placeholder="optional"
-                  value={s.libreApiKey}
-                  onChange={(e) => s.setLibreApiKey(e.target.value)}
                 />
               </Row>
             </>
@@ -283,12 +282,11 @@ export default function SettingsPage() {
             {aiEndpointIsLocal ? (
               <Badge variant="secondary">{t("settings.noKeyNeeded")}</Badge>
             ) : (
-              <Input
-                type="password"
-                className="w-56"
+              <SecretKeyField
+                id="ai"
+                present={s.aiKeySet}
+                onPresenceChange={s.setAiKeySet}
                 placeholder="sk-…"
-                value={s.aiApiKey}
-                onChange={(e) => s.setAiApiKey(e.target.value)}
               />
             )}
           </Row>

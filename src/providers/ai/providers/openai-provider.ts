@@ -45,16 +45,17 @@ export class OpenAIProvider extends BaseAIProvider {
   isConfigured(): boolean {
     const settings = useSettingsStore.getState();
     if (!settings.aiModel) return false;
-    return Boolean(settings.aiApiKey) || isLocalEndpoint(settings.aiEndpoint);
+    return settings.aiKeySet || isLocalEndpoint(settings.aiEndpoint);
   }
 
   private backendConfig(): AiBackendConfig {
     const settings = useSettingsStore.getState();
+    // The API key is resolved from the OS keychain in Rust, so it is never
+    // included here.
     return {
       provider: "openai",
       endpoint: settings.aiEndpoint,
       model: settings.aiModel,
-      apiKey: settings.aiApiKey,
     };
   }
 

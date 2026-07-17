@@ -29,15 +29,16 @@ export function resolveTranslateConfig(
         model: settings.ollamaModel,
       });
     case "deepl":
-      if (!settings.deeplApiKey) {
+      if (!settings.deeplKeySet) {
         return err({
           code: "provider/not-configured",
           message: "DeepL is not configured. Add an API key in Settings.",
         });
       }
+      // The API key is resolved from the OS keychain in Rust, so it is never
+      // included here.
       return ok({
         provider: "deepl",
-        apiKey: settings.deeplApiKey,
         plan: settings.deeplPlan,
       });
     case "libretranslate":
@@ -47,10 +48,10 @@ export function resolveTranslateConfig(
           message: "Set the LibreTranslate server URL in Settings.",
         });
       }
+      // An optional API key is resolved from the keychain in Rust.
       return ok({
         provider: "libretranslate",
         endpoint: settings.libreEndpoint,
-        apiKey: settings.libreApiKey || undefined,
       });
     default:
       return err({
