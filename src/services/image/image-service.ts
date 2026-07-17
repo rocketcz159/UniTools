@@ -233,6 +233,42 @@ export function imagesToPdf(params: ImageToPdfParams): Promise<string> {
   });
 }
 
+/** Raster output format for exported PDF pages. */
+export type RasterFormat = "png" | "jpeg";
+
+export interface PdfToImageParams {
+  /** Absolute path of the PDF to rasterise. */
+  input: string;
+  /** Absolute destination directory for the produced page images. */
+  outputDir: string;
+  /** Output raster format. */
+  format: RasterFormat;
+  /** Render resolution in dots per inch (clamped 36–600 by the backend). */
+  dpi: number;
+  /** JPEG quality (1–100); ignored for PNG. */
+  quality?: number;
+  jobId: string;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}
+
+/** Renders every PDF page to an image at `dpi`, returning the created paths. */
+export function pdfToImages(params: PdfToImageParams): Promise<string[]> {
+  return runImageCommand<string[]>({
+    command: "image_from_pdf",
+    args: {
+      input: params.input,
+      outputDir: params.outputDir,
+      format: params.format,
+      dpi: params.dpi,
+      quality: params.quality,
+    },
+    jobId: params.jobId,
+    onProgress: params.onProgress,
+    signal: params.signal,
+  });
+}
+
 /** Reads an image's pixel dimensions without fully decoding it (desktop only). */
 export async function imageDimensions(
   input: string,

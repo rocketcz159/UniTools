@@ -56,6 +56,7 @@ pub fn run() {
             imaging::commands::image_crop,
             imaging::commands::image_compress,
             imaging::commands::image_to_pdf,
+            imaging::commands::image_from_pdf,
             imaging::commands::image_dimensions,
             imaging::commands::image_cancel,
             archive::commands::archive_create,

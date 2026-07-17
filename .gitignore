@@ -13,6 +13,11 @@ build/
 src-tauri/target/
 src-tauri/gen/
 
+# Bundled native libraries (fetched, not committed — see PROJECT_CONTEXT.md)
+src-tauri/resources/pdfium.dll
+src-tauri/resources/libpdfium.so
+src-tauri/resources/libpdfium.dylib
+
 # Editor / OS
 .vscode/*
 !.vscode/extensions.json

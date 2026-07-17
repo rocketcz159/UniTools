@@ -6,11 +6,13 @@
 //! progress to the frontend on the `image:progress` channel.
 
 pub mod commands;
+mod from_pdf;
 mod to_pdf;
 mod transform;
 
 use tauri::AppHandle;
 
+pub use from_pdf::{get_or_bind_pdfium, pdf_to_images, platform_library_name, RasterFormat};
 pub use to_pdf::images_to_pdf;
 pub use transform::{
     compress_images, convert_images, crop_image, read_dimensions, resize_images, transform_images,

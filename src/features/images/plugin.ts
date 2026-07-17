@@ -16,6 +16,7 @@ const CropImagePage = lazy(() => import("./pages/CropImagePage"));
 const RotateImagePage = lazy(() => import("./pages/RotateImagePage"));
 const CompressImagePage = lazy(() => import("./pages/CompressImagePage"));
 const ImageToPdfPage = lazy(() => import("./pages/ImageToPdfPage"));
+const FromPdfPage = lazy(() => import("./pages/FromPdfPage"));
 
 const tools: ToolDescriptor[] = [
   {
@@ -97,7 +98,9 @@ const tools: ToolDescriptor[] = [
     icon: Images,
     route: "/images/from-pdf",
     accepts: ["pdf"],
-    status: "planned",
+    keywords: ["rasterize", "render", "png", "jpeg", "pages"],
+    status: "available",
+    component: FromPdfPage,
   },
 ];
 

@@ -4,7 +4,9 @@
 > Keep this updated at the end of every completed task (see
 > `.cursor/rules/task-summary.mdc`).
 
-_Last updated: 2026-07-17 — **PDF Password protect / Unlock** (`pdf.protect` / `pdf.unlock`, `pdf/security.rs`) via `lopdf`'s built-in encryption — **no new dependency**. Protect encrypts every string/stream with **AES-128 (standard security handler, encryption revision V4)** using the chosen password as both the user (open) and owner (full-permissions) password; unlock authenticates the password, decrypts and drops the `/Encrypt` entry. AES-128 (V4) derives its file key from the password, so — unlike AES-256 (V5) — no random-number crate is needed; a `/ID` is synthesised (non-crypto `DefaultHasher`) when the source lacks one, since the key derivation needs it. Commands `pdf_protect` / `pdf_unlock` → output path; `protectPdf()` / `unlockPdf()`; `ProtectPdfPage` (password + confirm) / `UnlockPdfPage`. Both PDF descriptors are now `available` — only `pdf.ocr` remains `planned` (needs tesseract). **91 Rust tests pass** (+5 security: protect→unlock round-trip, wrong password, empty password, already-encrypted, not-encrypted); typecheck/lint/build clean._
+_Last updated: 2026-07-17 — **PDF → Image (rasterisation)** (`image.from-pdf`, `imaging/from_pdf.rs`) — the first **native (C-backed) dependency**: `pdfium-render` 0.9 binds to **Pdfium** (Chromium's renderer) at run-time. Renders every page to a bitmap at a chosen DPI (96/150/300, clamped 36–600 → scale = dpi/72) and encodes **PNG or JPEG** (JPEG quality slider), one image per page named `<stem>-page-NN.ext`. Pdfium's bindings are a **process-wide singleton** (`pdfium-render`'s default `thread_safe` feature only lets `Pdfium::new` run once), so the instance is created once via a `OnceLock` (`get_or_bind_pdfium`) and reused for every job; `pdf_to_images(&Pdfium, …)` takes it as a param. Command `image_from_pdf` (channel `image:progress`, `image_cancel`); `pdfToImages()`; `FromPdfPage` (format + DPI button groups). The `pdfium.dll` (win-x64, ~7 MB, build 7947) lives in `src-tauri/resources/` — **git-ignored**, fetched from bblanchon/pdfium-binaries (see §5); bundled via `tauri.conf.json` `bundle.resources`. Runtime lib dir resolved by `resolve_pdfium_dir` (bundled resource → exe dir → dev `resources/`, else system lib). **93 Rust tests pass** (+2 from_pdf, which actually rasterise via the dll and self-skip if it is absent); typecheck/lint/build clean. Next: **AI OCR** (Phase 5) builds on this rasterisation._
+
+_Earlier 2026-07-17 — **PDF Password protect / Unlock** (`pdf.protect` / `pdf.unlock`, `pdf/security.rs`) via `lopdf`'s built-in encryption — **no new dependency**. Protect encrypts every string/stream with **AES-128 (standard security handler, encryption revision V4)** using the chosen password as both the user (open) and owner (full-permissions) password; unlock authenticates the password, decrypts and drops the `/Encrypt` entry. AES-128 (V4) derives its file key from the password, so — unlike AES-256 (V5) — no random-number crate is needed; a `/ID` is synthesised (non-crypto `DefaultHasher`) when the source lacks one, since the key derivation needs it. Commands `pdf_protect` / `pdf_unlock` → output path; `protectPdf()` / `unlockPdf()`; `ProtectPdfPage` (password + confirm) / `UnlockPdfPage`. Both PDF descriptors are now `available` — only `pdf.ocr` remains `planned` (needs tesseract). **91 Rust tests pass** (+5 security: protect→unlock round-trip, wrong password, empty password, already-encrypted, not-encrypted); typecheck/lint/build clean._
 
 _Earlier 2026-07-17 — pure-Rust tools batch (no new dependencies). Included: (1) **PDF Extract pages** (`pdf.extract`, `pdf/extract.rs`) — pull selected ranges into one PDF in document order (reuses `expand_pages` + `organize_document`); command `pdf_extract`, `extractPdf()`, `ExtractPdfPage`. (2) **Word split** (`doc.word-split`, `documents/word_split.rs`) — split a `.docx` into one document per heading (level 1–3 selectable); command `doc_word_split` → `Vec<String>` paths, `splitWord()`, `WordSplitPage`. Shared docx reader/writer extracted to `documents/docx.rs` (`DocxParagraph{ heading_level, text }`, `read_docx_paragraphs`, `paragraph_from_text`), now used by both word_merge & word_split. (3) **PDF Watermark (text)** (`pdf.watermark`, `pdf/watermark.rs`) — diagonal, semi-transparent (ExtGState `ca`/`CA`) Helvetica text stamped on every page; adds font+gstate to page resources (handles inline/referenced/inherited resources) and appends a `q…Q` content stream; opacity slider; command `pdf_watermark`, `watermarkPdf()`, `WatermarkPdfPage`. Earlier this session: Word merge, PDF→Word, Excel merge, Markdown⇄HTML, Text tools, CSV⇄XML. **86 Rust tests pass** (11 new: 3 extract + 4 docx/split-shared + 5 word_split + 3 watermark, minus refactor); typecheck/lint/build clean. Remaining deferred (need a dependency/scope decision): Word→PDF, PDF→Excel, PDF→PPT, PDF→Image (C-backed rasteriser), PDF protect/unlock (encryption) and OCR (tesseract)._
 
@@ -90,6 +92,17 @@ Conversion 6.
   `required_permissions: ["all"]` (and `full_network` for network/cargo/winget).
 - `cargo tauri dev` runs with `CARGO_TARGET_DIR` redirected into a sandbox cache
   dir; the plain `src-tauri/target` is used by `cargo build`/`cargo test`.
+- **Pdfium runtime library (for PDF→Image).** `src-tauri/resources/pdfium.dll`
+  is required by `image_from_pdf` and is **git-ignored** (a ~7 MB binary). Fetch
+  it before `cargo build`/`tauri build` on a fresh checkout:
+  ```powershell
+  # from src-tauri/
+  iwr "https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz" -OutFile "$env:TEMP\pdfium.tgz"
+  tar -xzf "$env:TEMP\pdfium.tgz" -C "$env:TEMP\pdfium"; copy "$env:TEMP\pdfium\bin\pdfium.dll" .\resources\
+  ```
+  Linux/macOS: use `pdfium-linux-x64.tgz` / `pdfium-mac-*.tgz` and place
+  `libpdfium.so` / `libpdfium.dylib` in `resources/`. `tauri.conf.json` bundles
+  `resources/*`; without the library, PDF→Image errors (all other tools work).
 - `src-tauri/tauri.conf.json` references desktop icons under `src-tauri/icons/`
   that do not exist yet (only Android XML stubs). `cargo build`/`cargo tauri dev`
   work without them; run `npm run tauri icon <logo.png>` before `tauri build`
@@ -169,8 +182,12 @@ drop-suggestions update automatically — no shell changes.
     source format; returns per-file byte sizes / aggregate savings.
   - **Image→PDF ✅** `image_to_pdf` — one page per image (sized to the image),
     embedded as JPEG XObjects (DCTDecode) via lopdf; drag-to-order UI.
-  - `image.from-pdf` (PDF→image) still `planned` — needs a PDF rasteriser.
-  - Rust: `src-tauri/src/imaging/{transform,to_pdf,commands,mod}.rs`
+  - **PDF→Image ✅** `image_from_pdf` (`imaging/from_pdf.rs`) — rasterises each
+    page to PNG/JPEG at a chosen DPI via `pdfium-render` (Pdfium). Process-wide
+    Pdfium singleton (`get_or_bind_pdfium`, `OnceLock`); `pdf_to_images(&Pdfium,
+    …)`. `pdfToImages()` + `FromPdfPage`. Needs the `pdfium.dll` in
+    `src-tauri/resources/` (git-ignored — see §5).
+  - Rust: `src-tauri/src/imaging/{transform,to_pdf,from_pdf,commands,mod}.rs`
     (7 image unit tests). Shared job-control extracted to `src-tauri/src/jobs.rs`
     (cancel registry + `emit_progress(channel,…)`); PDF + image engines both
     delegate to it. Frontend: `src/features/images/{pages,components,lib}/*` +
