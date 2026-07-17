@@ -29,9 +29,21 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/UniTools/UniTools/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY1ODU0MzAxRjdGNDM2MTMKUldRVE52VDNBVU9GOVpld2loeUNwdEhYdmt5Q1ZtaitRcm90R09YN1FLUGNlS0FmTnZTR045V1AK",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "resources": [
       "resources/*",
       "resources/tessdata/*"

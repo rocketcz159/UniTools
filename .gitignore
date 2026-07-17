@@ -13,6 +13,9 @@ build/
 src-tauri/target/
 src-tauri/gen/
 
+# Updater signing keys (private key must never be committed — see PROJECT_CONTEXT.md)
+src-tauri/.tauri/
+
 # Bundled native libraries / tools (fetched, not committed — see PROJECT_CONTEXT.md)
 src-tauri/resources/pdfium.dll
 src-tauri/resources/libpdfium.so

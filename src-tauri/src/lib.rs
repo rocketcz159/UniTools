@@ -14,6 +14,7 @@ mod jobs;
 mod pdf;
 mod secrets;
 mod translation;
+mod updater;
 
 use serde::Serialize;
 
@@ -34,10 +35,16 @@ fn app_info() -> AppInfo {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_fs::init());
+
+    // The self-updater is desktop-only (no mobile app-store equivalent).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+    builder
         .invoke_handler(tauri::generate_handler![
             app_info,
             pdf::commands::pdf_merge,
@@ -86,7 +93,9 @@ pub fn run() {
             ai::commands::ai_cancel,
             secrets::commands::secret_set,
             secrets::commands::secret_has,
-            secrets::commands::secret_delete
+            secrets::commands::secret_delete,
+            updater::commands::update_check,
+            updater::commands::update_install
         ])
         .run(tauri::generate_context!())
         .expect("error while running the UniTools application");

@@ -2,6 +2,7 @@ import { pluginRegistry } from "@/core/plugins/registry";
 import { container } from "@/core/di/container";
 import { PLATFORM, createPlatform } from "@/services/platform";
 import { syncSecretPresence } from "@/services/secrets/secrets-service";
+import { maybeAutoCheckForUpdate } from "@/services/update/update-service";
 import { pdfPlugin } from "@/features/pdf/plugin";
 import { imagePlugin } from "@/features/images/plugin";
 import { documentPlugin } from "@/features/documents/plugin";
@@ -37,6 +38,8 @@ export function bootstrapApp(): Promise<void> {
     // Reconcile API-key presence flags with the OS keychain (and migrate any
     // legacy plain-text keys). Non-blocking for the rest of the app.
     void syncSecretPresence();
+    // Check for a newer signed release in the background when auto-update is on.
+    void maybeAutoCheckForUpdate();
   })();
   return bootstrapped;
 }

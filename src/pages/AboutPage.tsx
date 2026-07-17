@@ -1,14 +1,22 @@
+import { useEffect, useState } from "react";
 import { Boxes, Github, Heart } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { UpdateCard } from "@/components/common/UpdateCard";
 import { pluginRegistry } from "@/core/plugins/registry";
 import { useI18n } from "@/hooks/use-i18n";
+import { getAppVersion } from "@/services/update/update-service";
 
 export default function AboutPage() {
   const plugins = pluginRegistry.getPlugins();
   const toolCount = pluginRegistry.getTools().length;
   const { t } = useI18n();
+  const [version, setVersion] = useState("0.1.0");
+
+  useEffect(() => {
+    void getAppVersion().then(setVersion);
+  }, []);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -25,13 +33,15 @@ export default function AboutPage() {
               {t("about.tagline")}
             </p>
             <div className="mt-2 flex items-center gap-2">
-              <Badge variant="secondary">v0.1.0</Badge>
+              <Badge variant="secondary">v{version}</Badge>
               <Badge variant="outline">Tauri + React</Badge>
               <Badge variant="outline">{t("about.toolsBadge", { count: toolCount })}</Badge>
             </div>
           </div>
         </CardContent>
       </Card>
+
+      <UpdateCard currentVersion={version} />
 
       <Card>
         <CardContent className="p-6">
